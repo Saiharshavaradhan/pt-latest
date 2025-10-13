@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Performance Analyzer</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/index.css" />
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="form-container" id="formContainer">
+        <h2><i class="fas fa-bolt"></i> Website Performance Analyzer</h2>
+        <form id="perfForm">
+          <div class="form-group">
+            <label for="urls">Enter URLs (comma separated):</label>
+            <textarea
+              name="urls"
+              id="urls"
+              rows="4"
+              required
+              placeholder="e.g. https://example.com, https://another.com"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="test_option" style="padding-bottom: 5px"
+              >Select Test Option:</label
+            >
+            <div style="padding-left: 10px">
+              <label
+                ><input type="checkbox" name="tool" value="lighthouse" />
+                Lighthouse</label
+              ><br />
+              <label
+                ><input type="checkbox" name="tool" value="jmeter" />
+                JMeter</label
+              ><br />
+              <label
+                ><input type="checkbox" name="tool" value="locust" />
+                Locust</label
+              ><br />
+              <label><input type="checkbox" name="tool" value="k6" /> K6</label
+              ><br />
+              <label
+                ><input type="checkbox" name="tool" value="all" /> All of the
+                Above</label
+              ><br />
+            </div>
+          </div>
+
+          <button type="submit">
+            <i class="fas fa-chart-line"></i> Analyze
+          </button>
+        </form>
+      </div>
+
+      <div class="terminal-container" id="logBox">
+        <strong>Live Logs:</strong>\n
+      </div>
+    </div>
+
+    <script>
+      console.log("📌 Script loaded...");
+
+      const form = document.getElementById("perfForm");
+      const logBox = document.getElementById("logBox");
+      const formContainer = document.getElementById("formContainer");
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        console.log("📝 Form submitted!");
+
+        const checked = document.querySelectorAll('input[name="tool"]:checked');
+        let values = Array.from(checked).map((cb) => cb.value);
+        if (values.includes("all"))
+          values = ["lighthouse", "jmeter", "locust", "k6"];
+
+        const formData = new FormData();
+        formData.append("urls", document.getElementById("urls").value);
+        formData.append("test_options", JSON.stringify(values));
+
+        logBox.textContent = "Starting analysis...\n";
+
+        // Show terminal sidebar only when logs start streaming
+        logBox.classList.add("active");
+        formContainer.classList.add("with-terminal");
+
+        const eventSource = new EventSource("http://10.16.5.125:8000/perf/logs");
+
+        eventSource.onopen = () => console.log("✅ SSE connection opened.");
+        eventSource.onmessage = (event) => {
+          logBox.textContent += event.data + "\n";
+          logBox.scrollTop = logBox.scrollHeight;
+          console.log("📨 SSE message:", event.data);
+        };
+        eventSource.onerror = (err) => {
+          console.error("❌ SSE error:", err);
+          eventSource.close();
+          // hide terminal if SSE fails
+          logBox.classList.remove("active");
+          formContainer.classList.remove("with-terminal");
+        };
+
+        fetch("http://10.16.5.125:8000/perf/analyze", {
+          method: "POST",
+          body: formData,
+          redirect: "follow",
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error("Request failed");
+            eventSource.close();
+            return res.text(); // 🔑 get HTML from response
+          })
+          .then((html) => {
+            document.open();
+            document.write(html); // 🔑 replace current page with report.html
+            document.close();
+          })
+          .catch((err) => {
+            console.error("❌ Error in /analyze fetch:", err);
+            alert("Something went wrong!");
+            logBox.classList.remove("active");
+            formContainer.classList.remove("with-terminal");
+          });
+      });
+    </script>
+  </body>
+</html>

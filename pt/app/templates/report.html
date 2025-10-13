@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Performance Report</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      :root {
+        --primary: #1976d2;
+        --primary-light: #e3f2fd;
+        --gray-light: #f5f5f5;
+        --gray: #e0e0e0;
+        --text: #333;
+        --text-light: #757575;
+        --error: #d32f2f;
+        --warning: #ff9800;
+        --success: #2e7d32;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Roboto", sans-serif;
+        background: var(--gray-light);
+        padding: 20px;
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: auto;
+        animation: fadeIn 0.6s ease;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      h1 {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .test-info {
+        background: var(--primary);
+        color: white;
+        padding: 8px 18px;
+        border-radius: 24px;
+        font-size: 14px;
+        font-weight: 500;
+        box-shadow: 0px 3px 6px rgba(25, 118, 210, 0.3);
+      }
+
+      .card {
+        background: #fff;
+        padding: 24px;
+        margin-bottom: 24px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .card-title {
+        font-size: 18px;
+        font-weight: 600;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .url {
+        background: var(--primary-light);
+        color: var(--primary);
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .section-title {
+        font-size: 17px;
+        font-weight: 600;
+        margin: 20px 0 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--text);
+        border-bottom: 2px solid var(--gray);
+        padding-bottom: 6px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 16px 0;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        padding: 12px;
+        border-bottom: 1px solid var(--gray);
+        text-align: left;
+      }
+
+      thead th {
+        background: var(--primary);
+        color: #fff;
+        font-weight: 500;
+      }
+
+      tbody tr:nth-child(even) {
+        background: #fafafa;
+      }
+      tbody tr:hover {
+        background: var(--primary-light);
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+      }
+
+      .metric-card {
+        background: #fafafa;
+        padding: 14px;
+        border-radius: 10px;
+        border-left: 4px solid var(--primary);
+      }
+
+      .metric-title {
+        font-size: 14px;
+        color: var(--text-light);
+      }
+      .metric-value {
+        font-size: 18px;
+        font-weight: 600;
+        margin-top: 6px;
+      }
+
+      .score-good {
+        color: var(--success);
+      }
+      .score-average {
+        color: var(--warning);
+      }
+      .score-poor {
+        color: var(--error);
+      }
+      .score-na {
+        color: var(--text-light);
+      }
+
+      .error-message {
+        background: #ffebee;
+        border-left: 5px solid var(--error);
+        color: var(--error);
+        padding: 14px;
+        border-radius: 8px;
+        margin: 14px 0;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(15px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 768px) {
+        table {
+          font-size: 13px;
+        }
+        .metric-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1><i class="fas fa-chart-line"></i> Performance Analysis Report</h1>
+        <!-- <div class="test-info">
+          <i class="fas fa-cog"></i> Tests Run: {% if test_options == "both"
+          %}Lighthouse & JMeter{% endif %} {% if test_options == "lighthouse"
+          %}Lighthouse Only{% endif %} {% if test_options == "jmeter" %}JMeter
+          Only{% endif %}
+        </div> -->
+      </header>
+
+      {% if ai_insights %}
+      <div class="card" style="padding-left: 20px">
+        <div class="section-title">
+          <i class="fas fa-robot"></i> AI Insights
+        </div>
+        <div
+          style="
+            white-space: pre-wrap;
+            line-height: 1.6;
+            padding: 12px;
+            background: #f0f4ff;
+            border-left: 4px solid #1976d2;
+            border-radius: 8px;
+          "
+        >
+          {{ ai_insights.dashboard | safe }}
+        </div>
+      </div>
+      {% endif %} {% for r in reports %}
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fas fa-globe"></i> Page Analysis
+          </div>
+          <div class="url">{{ r.url }}</div>
+        </div>
+
+        <!-- Lighthouse Section -->
+        {% if "lighthouse" in test_options %} {% if r.lighthouse.error %}
+        <div class="error-message">
+          <i class="fas fa-exclamation-triangle"></i> {{ r.lighthouse.error }}
+        </div>
+        {% else %}
+        <div class="section-title">
+          <i class="fas fa-tachometer-alt"></i> Lighthouse Scores
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for k,v in r.lighthouse.scores.items() %}
+            <tr>
+              <td>{{ k|capitalize }}</td>
+              <td>
+                {% if v is not none %}
+                <span
+                  class="{% if v >= 0.9 %}score-good{% elif v >= 0.5 %}score-average{% else %}score-poor{% endif %}"
+                >
+                  {{ (v * 100)|round|int }}%
+                </span>
+                {% else %}<span class="score-na">N/A</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <div class="section-title">
+          <i class="fas fa-heartbeat"></i> Core Web Vitals
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>FCP</td>
+              <td>
+                {% if r.lighthouse.core_web_vitals.fcp
+                %}{{r.lighthouse.core_web_vitals.fcp}} ms{% else %}N/A{% endif
+                %}
+              </td>
+              <td>First Contentful Paint</td>
+            </tr>
+            <tr>
+              <td>LCP</td>
+              <td>
+                {% if r.lighthouse.core_web_vitals.lcp
+                %}{{r.lighthouse.core_web_vitals.lcp}} ms{% else %}N/A{% endif
+                %}
+              </td>
+              <td>Largest Contentful Paint</td>
+            </tr>
+            <tr>
+              <td>CLS</td>
+              <td>
+                {% if r.lighthouse.core_web_vitals.cls
+                %}{{r.lighthouse.core_web_vitals.cls}}{% else %}N/A{% endif %}
+              </td>
+              <td>Cumulative Layout Shift</td>
+            </tr>
+            <tr>
+              <td>TBT</td>
+              <td>
+                {% if r.lighthouse.core_web_vitals.tbt
+                %}{{r.lighthouse.core_web_vitals.tbt}} ms{% else %}N/A{% endif
+                %}
+              </td>
+              <td>Total Blocking Time</td>
+            </tr>
+            <tr>
+              <td>Speed Index</td>
+              <td>
+                {% if r.lighthouse.core_web_vitals.speed_index
+                %}{{r.lighthouse.core_web_vitals.speed_index}} ms{% else %}N/A{%
+                endif %}
+              </td>
+              <td>Speed Index</td>
+            </tr>
+            <tr>
+              <td>TTI</td>
+              <td>
+                {% if r.lighthouse.core_web_vitals.tti
+                %}{{r.lighthouse.core_web_vitals.tti}} ms{% else %}N/A{% endif
+                %}
+              </td>
+              <td>Time to Interactive</td>
+            </tr>
+          </tbody>
+        </table>
+        {% endif %} {% endif %}
+
+        <!-- JMeter Section -->
+        {% if "jmeter" in test_options %} {% if r.jmeter.error %}
+        <div class="error-message">
+          <i class="fas fa-exclamation-triangle"></i> {{ r.jmeter.error }}
+        </div>
+        {% else %}
+        <div class="section-title">
+          <i class="fas fa-server"></i> JMeter Metrics
+        </div>
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-title">Threads</div>
+            <div class="metric-value">{{ r.jmeter.threads or 'N/A' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Error Rate</div>
+            <div
+              class="metric-value {% if r.jmeter.error_rate %}{% if r.jmeter.error_rate > 5 %}score-poor{% elif r.jmeter.error_rate > 1 %}score-average{% else %}score-good{% endif %}{% else %}score-na{% endif %}"
+            >
+              {{ r.jmeter.error_rate|round(2) if r.jmeter.error_rate else 'N/A'
+              }}{% if r.jmeter.error_rate %}%{% endif %}
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Throughput</div>
+            <div class="metric-value">
+              {{ r.jmeter.throughput_rps|round(2) if r.jmeter.throughput_rps
+              else 'N/A' }}{% if r.jmeter.throughput_rps %} RPS{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Avg Response Time</td>
+              <td>
+                {{ r.jmeter.avg_response_time|round(2) if
+                r.jmeter.avg_response_time else 'N/A' }}{% if
+                r.jmeter.avg_response_time %} ms{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td>Min Response Time</td>
+              <td>
+                {{ r.jmeter.min_response_time if r.jmeter.min_response_time else
+                'N/A' }}{% if r.jmeter.min_response_time %} ms{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td>Max Response Time</td>
+              <td>
+                {{ r.jmeter.max_response_time if r.jmeter.max_response_time else
+                'N/A' }}{% if r.jmeter.max_response_time %} ms{% endif %}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> Response Time Percentiles
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Percentile</th>
+              <th>Response Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>P90</td>
+              <td>
+                {{ r.jmeter.percentiles.p1 if r.jmeter.percentiles.p1 else 'N/A'
+                }}{% if r.jmeter.percentiles.p1 %} ms{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td>P95</td>
+              <td>
+                {{ r.jmeter.percentiles.p2 if r.jmeter.percentiles.p2 else 'N/A'
+                }}{% if r.jmeter.percentiles.p2 %} ms{% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td>P99</td>
+              <td>
+                {{ r.jmeter.percentiles.p3 if r.jmeter.percentiles.p3 else 'N/A'
+                }}{% if r.jmeter.percentiles.p3 %} ms{% endif %}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        {% endif %} {% endif %} {% if "k6" in test_options %} {% if r.k6.error
+        %}
+        <div class="error-message">
+          <i class="fas fa-exclamation-triangle"></i> {{ r.k6.error }}
+        </div>
+        {% else %}
+        <div class="section-title"><i class="fas fa-bolt"></i> K6 Metrics</div>
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-title">VUs</div>
+            <div class="metric-value">{{ r.k6.vus or 'N/A' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">HTTP Requests</div>
+            <div class="metric-value">{{ r.k6.http_reqs or 'N/A' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Avg Duration</div>
+            <div class="metric-value">
+              {{ r.k6.http_req_duration|round(2) if r.k6.http_req_duration else
+              'N/A' }} ms
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Throughput</div>
+            <div class="metric-value">
+              {{ r.k6.throughput_rps|round(2) if r.k6.throughput_rps else 'N/A'
+              }} RPS
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">HTTP Errors</div>
+            <div
+              class="metric-value {% if r.k6.http_errors and r.k6.http_errors > 0 %}score-poor{% else %}score-good{% endif %}"
+            >
+              {{ r.k6.http_errors or 0 }}
+            </div>
+          </div>
+        </div>
+        {% endif %} {% endif %} {% if r.locust.html_report %}
+        <h2>Locust Report</h2>
+        <div style="border: 1px solid #ddd; padding: 10px; margin: 10px 0">
+          {{ r.locust.html_report | safe }}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </body>
+</html>
