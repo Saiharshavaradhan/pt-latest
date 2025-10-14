@@ -18,6 +18,22 @@ function AppContent() {
   const [loading, setLoading] = useState(false);
   const [currResults, setCurrResults] = useState({});
   const [activeRunNumber, setActiveRunNumber] = useState("");
+  
+  // Test Execution Monitor state (persistent across navigation)
+  const [showExecutionMonitor, setShowExecutionMonitor] = useState(false);
+  const [currentTestRunId, setCurrentTestRunId] = useState(null);
+  const [testResults, setTestResults] = useState(null);
+  
+  // Test execution logs state (persistent across navigation)
+  const [testExecutionLogs, setTestExecutionLogs] = useState([]);
+  const [testStatus, setTestStatus] = useState('idle'); // idle, running, completed, failed
+  const [testMetrics, setTestMetrics] = useState({
+    totalRequests: 0,
+    successRate: 0,
+    avgResponseTime: 0,
+    errorCount: 0
+  });
+  const [isLogStreamConnected, setIsLogStreamConnected] = useState(false);
 
   const goToMonitor = () => {
     const monitorTab = TAB_OPTIONS.find(t => t.option === "Dashboard") || TAB_OPTIONS[0];
@@ -41,6 +57,22 @@ function AppContent() {
     goToMonitor,
     activeRunNumber,
     setActiveRunNumber,
+    // Test Execution Monitor state
+    showExecutionMonitor,
+    setShowExecutionMonitor,
+    currentTestRunId,
+    setCurrentTestRunId,
+    testResults,
+    setTestResults,
+    // Test execution logs state (persistent across navigation)
+    testExecutionLogs,
+    setTestExecutionLogs,
+    testStatus,
+    setTestStatus,
+    testMetrics,
+    setTestMetrics,
+    isLogStreamConnected,
+    setIsLogStreamConnected,
   };
 
   return (

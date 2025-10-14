@@ -2,7 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getRunByNumber } from "../services/runService.js";
 import ReactMarkdown from 'react-markdown';
 
-const AIInsights = ({ currResults, setCurrResults, activeRunNumber, setActiveRunNumber }) => {
+const AIInsights = ({ 
+  currResults, 
+  setCurrResults, 
+  activeRunNumber, 
+  setActiveRunNumber,
+  // Test execution logs state
+  testExecutionLogs,
+  testStatus,
+  testMetrics,
+  isLogStreamConnected
+}) => {
   console.log('🚨 AI INSIGHTS COMPONENT RENDERING WITH NEW FEATURES 🚨');
   console.log('Current time:', new Date().toISOString());
   const resultsRoot = currResults?.results || currResults || {};
@@ -211,6 +221,81 @@ const AIInsights = ({ currResults, setCurrResults, activeRunNumber, setActiveRun
           </div>
         </div>
       </div>
+
+      {/* Test Execution Logs Section */}
+      {(testExecutionLogs && testExecutionLogs.length > 0) || testStatus === 'running' ? (
+        <div className="mb-6 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-purple-800">🤖 AI Analysis of Live Test Execution</h3>
+            {testStatus === 'running' && testExecutionLogs.length === 0 && (
+              <div className="flex items-center text-purple-600">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-purple-500 mr-2"></div>
+                <span className="text-sm font-medium">Analyzing new test run...</span>
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Test Status</div>
+              <div className={`font-bold capitalize ${testStatus === 'running' ? 'text-blue-600' : testStatus === 'completed' ? 'text-green-600' : 'text-red-600'}`}>
+                {testStatus}
+              </div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Performance Score</div>
+              <div className="font-bold text-purple-600">{testMetrics.successRate || 0}%</div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Response Time</div>
+              <div className="font-bold text-orange-600">{testMetrics.avgResponseTime || 0}ms</div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Error Rate</div>
+              <div className={`font-bold ${testMetrics.errorCount > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                {testMetrics.errorCount || 0}
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-lg border">
+            <div className="p-3 border-b bg-gray-50">
+              <h4 className="font-medium text-gray-800">AI-Generated Insights from Live Logs</h4>
+            </div>
+            <div className="p-4">
+              {testStatus === 'running' ? (
+                <div className="text-center py-4">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto mb-2"></div>
+                  <p className="text-gray-600">AI is analyzing live test execution logs...</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800">
+                      <strong>Pattern Detected:</strong> {testExecutionLogs.length} log entries analyzed. 
+                      {testMetrics.errorCount > 0 ? ` ${testMetrics.errorCount} errors detected requiring attention.` : ' No critical errors found.'}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <p className="text-sm text-green-800">
+                      <strong>Performance Insight:</strong> 
+                      {testMetrics.successRate > 90 ? ' Excellent performance with high success rate.' : 
+                       testMetrics.successRate > 70 ? ' Good performance with room for optimization.' : 
+                       ' Performance needs improvement - consider optimization strategies.'}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <p className="text-sm text-yellow-800">
+                      <strong>Recommendation:</strong> 
+                      {testMetrics.avgResponseTime > 1000 ? ' Consider implementing caching or database optimization.' :
+                       testMetrics.avgResponseTime > 500 ? ' Response times are acceptable but could be improved.' :
+                       ' Response times are excellent - maintain current configuration.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Load by Test Run Number */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">

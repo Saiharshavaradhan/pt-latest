@@ -9,15 +9,28 @@ export default function MultiToolOrchestrator({
   goToMonitor,
   activeRunNumber,
   setActiveRunNumber,
+  // Test Execution Monitor state (persistent across navigation)
+  showExecutionMonitor,
+  setShowExecutionMonitor,
+  currentTestRunId,
+  setCurrentTestRunId,
+  testResults,
+  setTestResults,
+  // Test execution logs state (persistent across navigation)
+  testExecutionLogs,
+  setTestExecutionLogs,
+  testStatus,
+  setTestStatus,
+  testMetrics,
+  setTestMetrics,
+  isLogStreamConnected,
+  setIsLogStreamConnected,
 }) {
   const [showConfigDialog, setShowConfigDialog] = useState(false);
   const [activeTab, setActiveTab] = useState("context");
   const [selectedTools, setSelectedTools] = useState([]);
   const [savedConfig, setSavedConfig] = useState(null);
   const [isTestRunning, setIsTestRunning] = useState(false);
-  const [showExecutionMonitor, setShowExecutionMonitor] = useState(false); // Show test execution monitor
-  const [currentTestRunId, setCurrentTestRunId] = useState(null); // Current test run ID
-  const [testResults, setTestResults] = useState(null); // Store test results
   
   // Handle test completion
   const handleTestComplete = (result) => {
@@ -28,9 +41,20 @@ export default function MultiToolOrchestrator({
 
   // Handle going back to orchestrator
   const handleBackToOrchestrator = () => {
+    console.log("Back to Orchestrator clicked - hiding execution monitor");
     setShowExecutionMonitor(false);
     setCurrentTestRunId(null);
     setIsTestRunning(false);
+    // Clear logs and reset state when going back
+    setTestExecutionLogs([]);
+    setTestStatus('idle');
+    setTestMetrics({
+      totalRequests: 0,
+      successRate: 0,
+      avgResponseTime: 0,
+      errorCount: 0
+    });
+    setIsLogStreamConnected(false);
   };
   
   // Available tools
@@ -72,6 +96,17 @@ export default function MultiToolOrchestrator({
     setIsTestRunning(true);
     
     try {
+      // Clear previous logs and reset state for new test run
+      setTestExecutionLogs([]);
+      setTestStatus('running');
+      setTestMetrics({
+        totalRequests: 0,
+        successRate: 0,
+        avgResponseTime: 0,
+        errorCount: 0
+      });
+      setIsLogStreamConnected(false);
+      
       // Generate unique test run ID
       const testRunId = `RUN_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
       
@@ -124,7 +159,7 @@ export default function MultiToolOrchestrator({
   // Test Configuration State
   const [testConfig, setTestConfig] = useState({
     // Context Tab
-    testType: "API",
+    testTypes: ["API"], // Changed to array to support multiple selections
     targetUrl: "",
     environment: "Development",
     // Metadata
@@ -274,11 +309,7 @@ export default function MultiToolOrchestrator({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Test Type</label>
-                <select 
-                  value={testConfig.testType}
-                  onChange={(e) => updateConfig(null, "testType", e.target.value)}
-                  className="w-full p-2 border rounded-lg bg-white"
-                >
+                <div className="space-y-2">
                   {(() => {
                     // Dynamic test types based on selected tools
                     const toolTestTypes = {
@@ -294,12 +325,25 @@ export default function MultiToolOrchestrator({
                       : ["API", "Web", "Database", "Frontend"];
                     
                     return availableTypes.map(type => (
-                      <option key={type} value={type}>{type}</option>
+                      <label key={type} className="flex items-center">
+                        <input 
+                          type="checkbox"
+                          checked={testConfig.testTypes.includes(type)}
+                          onChange={(e) => {
+                            const testTypes = e.target.checked 
+                              ? [...testConfig.testTypes, type]
+                              : testConfig.testTypes.filter(t => t !== type);
+                            updateConfig(null, "testTypes", testTypes);
+                          }}
+                          className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
+                        <span className="text-sm text-gray-700">{type}</span>
+                      </label>
                     ));
                   })()}
-                </select>
+                </div>
                 {selectedTools.length > 0 && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-gray-500 mt-2">
                     Available for: {selectedTools.map(id => availableTools.find(t => t.id === id)?.name).join(', ')}
                   </p>
                 )}
@@ -889,6 +933,7 @@ export default function MultiToolOrchestrator({
 
   // Show execution monitor if test is running
   if (showExecutionMonitor && currentTestRunId) {
+    console.log("Showing Test Execution Monitor for run:", currentTestRunId);
     return (
       <TestExecutionMonitor
         testRunId={currentTestRunId}
@@ -896,6 +941,15 @@ export default function MultiToolOrchestrator({
         testResults={testResults}
         onTestComplete={handleTestComplete}
         onBackToOrchestrator={handleBackToOrchestrator}
+        // Pass shared state props
+        testExecutionLogs={testExecutionLogs}
+        setTestExecutionLogs={setTestExecutionLogs}
+        testStatus={testStatus}
+        setTestStatus={setTestStatus}
+        testMetrics={testMetrics}
+        setTestMetrics={setTestMetrics}
+        isLogStreamConnected={isLogStreamConnected}
+        setIsLogStreamConnected={setIsLogStreamConnected}
       />
     );
   }
@@ -963,7 +1017,7 @@ export default function MultiToolOrchestrator({
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Test Type:</span>
-                  <span className="font-medium">{savedConfig.generalConfig.testType}</span>
+                  <span className="font-medium">{savedConfig.generalConfig.testTypes ? savedConfig.generalConfig.testTypes.join(', ') : 'Not selected'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Target URL:</span>
@@ -1090,7 +1144,7 @@ export default function MultiToolOrchestrator({
                   const configForSelectedTools = {
                     selectedTools,
                     generalConfig: {
-                      testType: testConfig.testType,
+                      testTypes: testConfig.testTypes,
                       targetUrl: testConfig.targetUrl,
                       environment: testConfig.environment,
                       // Metadata

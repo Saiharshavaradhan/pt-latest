@@ -110,8 +110,8 @@ class LighthouseService(PerformanceTool):
                 check=True
             )
 
-            logs = result.stdout + "\n" + result.stderr
-            print("Lighthouse stdout+stderr:\n" + logs[:1000])  #
+            logs = result.stdout  # "\n" + result.stderr
+            print("Lighthouse stdout:\n" + logs[:1000])  #
             if not result.stdout.strip():
                 error_msg = f"No output from Node script. STDERR: {result.stderr}"
                 print(error_msg)

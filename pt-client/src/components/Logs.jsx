@@ -1,7 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getRunByNumber } from "../services/runService.js";
 
-const Logs = ({ currResults, setCurrResults, activeRunNumber, setActiveRunNumber }) => {
+const Logs = ({ 
+  currResults, 
+  setCurrResults, 
+  activeRunNumber, 
+  setActiveRunNumber,
+  // Test execution logs state
+  testExecutionLogs,
+  testStatus,
+  testMetrics,
+  isLogStreamConnected
+}) => {
   console.log('🚨 LOGS COMPONENT RENDERING WITH APM INTEGRATION 🚨');
   console.log('Current time:', new Date().toISOString());
   console.log('Logs component props:', { currResults, activeRunNumber });
@@ -477,6 +487,63 @@ const Logs = ({ currResults, setCurrResults, activeRunNumber, setActiveRunNumber
           </div>
         </div>
       </div>
+
+      {/* Test Execution Logs Section */}
+      {(testExecutionLogs && testExecutionLogs.length > 0) || testStatus === 'running' ? (
+        <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-blue-800">🔄 Live Test Execution Logs</h3>
+            {testStatus === 'running' && testExecutionLogs.length === 0 && (
+              <div className="flex items-center text-blue-600">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2"></div>
+                <span className="text-sm font-medium">New test run starting...</span>
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Status</div>
+              <div className={`font-bold capitalize ${testStatus === 'running' ? 'text-blue-600' : testStatus === 'completed' ? 'text-green-600' : 'text-red-600'}`}>
+                {testStatus}
+              </div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Total Requests</div>
+              <div className="font-bold text-gray-800">{testMetrics.totalRequests || 0}</div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Success Rate</div>
+              <div className="font-bold text-green-600">{testMetrics.successRate || 0}%</div>
+            </div>
+            <div className="bg-white p-3 rounded-lg border">
+              <div className="text-sm text-gray-600">Connection</div>
+              <div className={`font-bold ${isLogStreamConnected ? 'text-green-600' : 'text-red-600'}`}>
+                {isLogStreamConnected ? 'Connected' : 'Disconnected'}
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-lg border max-h-64 overflow-y-auto">
+            <div className="p-3 border-b bg-gray-50">
+              <h4 className="font-medium text-gray-800">Recent Logs ({testExecutionLogs.length} entries)</h4>
+            </div>
+            <div className="p-3 space-y-2">
+              {testExecutionLogs.slice(-10).map((log, index) => (
+                <div key={index} className="flex items-start space-x-3 text-sm">
+                  <span className="text-gray-500 font-mono min-w-[60px]">{log.timestamp}</span>
+                  <span className={`px-2 py-1 rounded text-xs font-medium text-white ${
+                    log.level === 'error' ? 'bg-red-500' : 
+                    log.level === 'warn' ? 'bg-yellow-500' : 
+                    'bg-blue-500'
+                  }`}>
+                    {log.level.toUpperCase()}
+                  </span>
+                  <span className="text-gray-800 flex-1">{log.message}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Always-visible: Load by Test Run Number */}
       <div className="flex items-end gap-2">

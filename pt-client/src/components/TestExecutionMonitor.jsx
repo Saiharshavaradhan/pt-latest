@@ -2,20 +2,26 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { streamLogs } from '../services/performanceService.js';
 
-const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, onBackToOrchestrator }) => {
+const TestExecutionMonitor = ({ 
+  testRunId, 
+  config, 
+  testResults, 
+  onTestComplete, 
+  onBackToOrchestrator,
+  // Shared state props
+  testExecutionLogs,
+  setTestExecutionLogs,
+  testStatus,
+  setTestStatus,
+  testMetrics,
+  setTestMetrics,
+  isLogStreamConnected,
+  setIsLogStreamConnected
+}) => {
   const { isDark } = useTheme();
-  const [logs, setLogs] = useState([]);
-  const [testStatus, setTestStatus] = useState('running'); // running, completed, failed
-  const [testMetrics, setTestMetrics] = useState({
-    totalRequests: 0,
-    successRate: 0,
-    avgResponseTime: 0,
-    errorCount: 0
-  });
   const [filteredLogs, setFilteredLogs] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [logLevel, setLogLevel] = useState('all'); // all, info, warn, error
-  const [isConnected, setIsConnected] = useState(false);
   const eventSourceRef = useRef(null);
   const logsEndRef = useRef(null);
 
@@ -26,7 +32,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
 
   useEffect(() => {
     scrollToBottom();
-  }, [logs]);
+  }, [testExecutionLogs]);
 
   // Set up Server-Sent Events for live log streaming
   useEffect(() => {
@@ -47,7 +53,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
             logData.level = 'info';
           }
 
-          setLogs(prevLogs => [...prevLogs, logData]);
+          setTestExecutionLogs(prevLogs => [...prevLogs, logData]);
           
           // Check for test completion
           if (logData.message && logData.message.includes('Test completed')) {
@@ -64,12 +70,12 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
         });
 
         eventSourceRef.current = eventSource;
-        setIsConnected(true);
+        setIsLogStreamConnected(true);
         console.log('Connected to log stream');
 
       } catch (error) {
         console.error('Failed to connect to log stream:', error);
-        setIsConnected(false);
+        setIsLogStreamConnected(false);
       }
     };
 
@@ -141,7 +147,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
 
   // Filter logs based on search term and log level
   useEffect(() => {
-    let filtered = logs;
+    let filtered = testExecutionLogs;
 
     // Filter by search term
     if (searchTerm) {
@@ -156,7 +162,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
     }
 
     setFilteredLogs(filtered);
-  }, [logs, searchTerm, logLevel]);
+  }, [testExecutionLogs, searchTerm, logLevel]);
 
   // Also parse metrics from logs as fallback
   useEffect(() => {
@@ -168,11 +174,11 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
       avgResponseTime: 0,
       errorCount: 0,
       warnings: 0,
-      startTime: logs[0]?.timestamp || new Date().toLocaleTimeString(),
-      endTime: testStatus === 'completed' ? logs[logs.length - 1]?.timestamp : null
+      startTime: testExecutionLogs[0]?.timestamp || new Date().toLocaleTimeString(),
+      endTime: testStatus === 'completed' ? testExecutionLogs[testExecutionLogs.length - 1]?.timestamp : null
     };
 
-    logs.forEach(log => {
+    testExecutionLogs.forEach(log => {
       if (log.message.includes('requests')) {
         const match = log.message.match(/(\d+)\s+requests?/);
         if (match) metrics.totalRequests = parseInt(match[1]);
@@ -193,7 +199,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
     });
 
     setTestMetrics(metrics);
-  }, [logs, testStatus]);
+  }, [testExecutionLogs, testStatus]);
 
   const getLogLevelColor = (level) => {
     switch (level) {
@@ -214,7 +220,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
   };
 
   const exportLogs = () => {
-    const logText = logs.map(log => 
+    const logText = testExecutionLogs.map(log => 
       `${log.timestamp} [${log.level.toUpperCase()}] ${log.message}`
     ).join('\n');
     
@@ -229,6 +235,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
     URL.revokeObjectURL(url);
   };
 
+
   const bgColor = isDark ? 'bg-[#1A1A2E]' : 'bg-gray-50';
   const cardBg = isDark ? 'bg-[#24243E]' : 'bg-white';
   const textColor = isDark ? 'text-white' : 'text-gray-900';
@@ -239,6 +246,18 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
     <div className={`h-full ${bgColor} flex flex-col`}>
       {/* Header */}
       <div className={`${cardBg} border-b ${borderColor} p-6`}>
+        {/* New Test Run Banner */}
+        {testStatus === 'running' && testExecutionLogs.length === 0 && (
+          <div className={`mb-4 p-3 rounded-lg ${isDark ? 'bg-blue-900 border border-blue-700' : 'bg-blue-50 border border-blue-200'}`}>
+            <div className="flex items-center">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-3"></div>
+              <span className={`text-sm font-medium ${isDark ? 'text-blue-300' : 'text-blue-800'}`}>
+                🚀 New test run started - Waiting for logs...
+              </span>
+            </div>
+          </div>
+        )}
+        
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className={`text-2xl font-bold ${textColor} mb-2`}>Test Execution Monitor</h1>
@@ -248,9 +267,9 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
                 Status: {testStatus}
               </span>
               <div className="flex items-center space-x-2">
-                <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                <div className={`w-2 h-2 rounded-full ${isLogStreamConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
                 <span className={`text-xs ${subTextColor}`}>
-                  {isConnected ? 'Connected' : 'Disconnected'}
+                  {isLogStreamConnected ? 'Connected' : 'Disconnected'}
                 </span>
               </div>
             </div>
@@ -278,22 +297,58 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
         {config && (
           <div className={`${isDark ? 'bg-[#1A1A2E]' : 'bg-gray-100'} rounded-lg p-4 mb-4`}>
             <h3 className={`font-semibold ${textColor} mb-2`}>Test Configuration</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            
+            {/* General Configuration */}
+            <div className="text-sm mb-4">
               <div>
                 <span className={subTextColor}>Target URL:</span>
                 <p className={textColor}>{config.generalConfig?.targetUrl}</p>
               </div>
+            </div>
+
+            {/* Tool-Specific Configuration */}
+            {config.toolSpecificConfig && Object.keys(config.toolSpecificConfig).length > 0 && (
+              <div className="mt-4">
+                <h4 className={`font-medium ${textColor} mb-3`}>Tool-Specific Configuration</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(config.toolSpecificConfig).map(([toolId, toolConfig]) => (
+                    <div key={toolId} className={`${isDark ? 'bg-[#24243E]' : 'bg-white'} rounded-lg p-3`}>
+                      <h5 className={`font-medium ${textColor} mb-2 capitalize`}>{toolId} Settings</h5>
+                      <div className="space-y-1 text-xs">
+                        {Object.entries(toolConfig).map(([key, value]) => (
+                          <div key={key} className="flex justify-between">
+                            <span className={subTextColor}>{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</span>
+                            <span className={textColor}>
+                              {Array.isArray(value) ? value.join(', ') : 
+                               typeof value === 'object' ? JSON.stringify(value) :
+                               value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Additional General Config Details */}
+            <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div>
-                <span className={subTextColor}>Tools:</span>
-                <p className={textColor}>{config.selectedTools?.join(', ')}</p>
+                <span className={subTextColor}>Environment:</span>
+                <p className={textColor}>{config.generalConfig?.environment || 'N/A'}</p>
               </div>
               <div>
-                <span className={subTextColor}>Users:</span>
-                <p className={textColor}>{config.generalConfig?.numUsers || 'N/A'}</p>
+                <span className={subTextColor}>Protocol:</span>
+                <p className={textColor}>{config.generalConfig?.protocol || 'N/A'}</p>
               </div>
               <div>
-                <span className={subTextColor}>Duration:</span>
-                <p className={textColor}>{config.generalConfig?.testDuration || 'N/A'}s</p>
+                <span className={subTextColor}>Authentication:</span>
+                <p className={textColor}>{config.generalConfig?.authentication || 'N/A'}</p>
+              </div>
+              <div>
+                <span className={subTextColor}>Request Method:</span>
+                <p className={textColor}>{config.generalConfig?.requestMethod || 'N/A'}</p>
               </div>
             </div>
           </div>
@@ -356,7 +411,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
           </div>
           <div className="flex items-center space-x-2">
             <span className={`text-sm ${subTextColor}`}>
-              {filteredLogs.length} of {logs.length} logs
+              {filteredLogs.length} of {testExecutionLogs.length} logs
             </span>
             {testStatus === 'running' && (
               <div className="flex items-center space-x-2">
@@ -374,7 +429,7 @@ const TestExecutionMonitor = ({ testRunId, config, testResults, onTestComplete, 
           <div className="p-4 space-y-2">
             {filteredLogs.length === 0 ? (
               <div className={`text-center py-8 ${subTextColor}`}>
-                {logs.length === 0 ? 'Waiting for test logs...' : 'No logs match your filters'}
+                {testExecutionLogs.length === 0 ? 'Waiting for test logs...' : 'No logs match your filters'}
               </div>
             ) : (
               filteredLogs.map((log, index) => (
