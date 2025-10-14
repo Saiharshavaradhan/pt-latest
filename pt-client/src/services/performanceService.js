@@ -115,7 +115,7 @@ export const runPerformanceAnalysis = async (config) => {
  * @returns {EventSource} - The event source for closing later
  */
 export const streamLogs = (onLog) => {
-  const eventSource = new EventSource(`http://localhost:8000/api/logs/stream`);
+  const eventSource = new EventSource(`http://192.168.3.46:8000/api/logs/stream`);
   
   eventSource.onmessage = (event) => {
     try {
