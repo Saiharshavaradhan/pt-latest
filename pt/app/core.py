@@ -6,8 +6,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from urllib.parse import urlparse
 from google import genai
-from app.config import GEMINI_API_KEY
-from app.core import GEMINI_API_KEY
+from app.config import GEMINI_API_KEY, K6_PATH
 import logging, uuid, os
 import pandas as pd
 from statistics import mean, median
@@ -357,7 +356,7 @@ class K6Service:
         try:
             logger.debug(f"💻 Running K6 subprocess, summary_file={summary_file}")
             result = subprocess.run(
-                [r"C:\k6\k6-v0.51.0-windows-amd64\k6.exe", "run", f"--summary-export={summary_file}", "-"],
+                [K6_PATH, "run", f"--summary-export={summary_file}", "-"],
                 input=script,
                 text=True,
                 capture_output=True,

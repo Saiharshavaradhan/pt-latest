@@ -8,11 +8,12 @@ import json, markdown, math
 import uuid
 import datetime
 from app.models.url_models import AnalyzeRequest
-from app.config import GEMINI_API_KEY
+from app.config import GEMINI_API_KEY, JMETER_PATH, K6_PATH
+from app.tool_services.k6_service import K6Service
 from app.core import (
     LighthouseService, 
     JMeterService, 
-    K6Service, 
+    # K6Service, 
     LocustService,
     ReportService, 
     AIInsightService, 
@@ -41,15 +42,15 @@ except Exception as e:
 #
 # Try to initialize JMeter service, fallback to None if not available
 try:
-    jm_service = JMeterService(r"C:\apache-jmeter-5.6.3\bin\jmeter.bat")
+    jm_service = JMeterService(JMETER_PATH)
     # Test if JMeter is actually available
     import subprocess
-    subprocess.run([r"C:\apache-jmeter-5.6.3\bin\jmeter.bat", "-v"], capture_output=True, text=True, check=True)
+    subprocess.run([JMETER_PATH, "-v"], capture_output=True, text=True, check=True)
     print("✅ JMeter service initialized successfully")
 except Exception as e:
     print(f"⚠️ JMeter not available: {e}")
     jm_service = None
-k6_service = K6Service()
+k6_service = K6Service(K6_PATH)
 locust_service = LocustService()
 report_service = ReportService()
 # Initialize Gemini client only if API key is available
