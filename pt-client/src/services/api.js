@@ -1,5 +1,5 @@
 // API Configuration
-const API_BASE_URL = `http://192.168.3.46:8000/api`;
+const API_BASE_URL = `http://localhost:8004/api`;
 
 // Generic fetch wrapper with error handling
 const fetchAPI = async (endpoint, options = {}) => {

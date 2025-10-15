@@ -14,6 +14,9 @@ if not logger.handlers:
     ch.setFormatter(formatter)
     logger.addHandler(ch)
 
+# Environment variable for K6 path
+K6_PATH_ENV_VAR = "K6_PATH"
+
 class K6Service:
     """
     A service class to orchestrate K6 load tests by generating a K6 script 

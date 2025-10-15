@@ -6,8 +6,42 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from app.controllers import db_controller
+from app.database.connection import connect_to_mongo, close_mongo_connection, check_db_health, get_database
+from app.database.init_db import initialize_database
+from contextlib import asynccontextmanager
+import logging
 
-app = FastAPI(title="P.A.I.R. – Performance + AI + Reliability")
+logger = logging.getLogger(__name__)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage application lifespan events"""
+    # Startup
+    logger.info("🚀 Starting P.A.I.R. application...")
+    try:
+        # Connect to MongoDB
+        await connect_to_mongo()
+        
+        # Initialize database (create collections and indexes)
+        db = get_database()
+        await initialize_database(db, seed_data=False)
+        
+        logger.info("✓ Application startup completed successfully")
+    except Exception as e:
+        logger.error(f"✗ Error during startup: {e}")
+        raise
+    
+    yield
+    
+    # Shutdown
+    logger.info("Shutting down P.A.I.R. application...")
+    await close_mongo_connection()
+    logger.info("✓ Application shutdown completed")
+
+app = FastAPI(
+    title="P.A.I.R. – Performance + AI + Reliability",
+    lifespan=lifespan
+)
 # Serve static files
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 # origins = [
@@ -41,10 +75,14 @@ async def root():
 # Health check endpoint
 @app.get("/health")
 async def health_check():
+    db_health = await check_db_health()
+    
+    overall_status = "healthy" if db_health.get("status") == "healthy" else "degraded"
+    
     return JSONResponse({
-        "status": "healthy",
+        "status": overall_status,
         "service": "P.A.I.R. Performance Testing API",
-        "timestamp": "2024-01-01T00:00:00Z"
+        "database": db_health
     })
 
 # Favicon endpoint
@@ -54,3 +92,7 @@ async def favicon():
 
 app.include_router(perf_controller.router, prefix="/api", tags=["performance"])
 app.include_router(db_controller.router, prefix="/api", tags=["runs"])
+
+# Import and include the new API controller
+from app.controllers import api_controller
+app.include_router(api_controller.router, tags=["collections"])

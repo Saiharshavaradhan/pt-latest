@@ -1,0 +1,744 @@
+[
+  {
+    "name": "Health Check",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "healthy",
+      "service": "P.A.I.R. Performance Testing API",
+      "database": {
+        "status": "healthy",
+        "database": "performance_testing"
+      }
+    }
+  },
+  {
+    "name": "Create Project: E-Commerce Platform",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef12592d50d89cad60f2e3"
+    }
+  },
+  {
+    "name": "Create Project: Mobile Backend API",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef12592d50d89cad60f2e4"
+    }
+  },
+  {
+    "name": "Create Project: Payment Gateway",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef12592d50d89cad60f2e5"
+    }
+  },
+  {
+    "name": "Create Environment: development",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125a2d50d89cad60f2e6"
+    }
+  },
+  {
+    "name": "Create Environment: staging",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125a2d50d89cad60f2e7"
+    }
+  },
+  {
+    "name": "Create Environment: production",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125a2d50d89cad60f2e8"
+    }
+  },
+  {
+    "name": "Create Test Run: lighthouse",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "run_id": "test-run-lighthouse-1760498266-0",
+      "id": "68ef125a2d50d89cad60f2e9"
+    }
+  },
+  {
+    "name": "Create Test Run: locust",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "run_id": "test-run-locust-1760498266-1",
+      "id": "68ef125a2d50d89cad60f2ea"
+    }
+  },
+  {
+    "name": "Create Test Run: k6",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "run_id": "test-run-k6-1760498266-2",
+      "id": "68ef125a2d50d89cad60f2eb"
+    }
+  },
+  {
+    "name": "Create Test Run: jmeter",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "run_id": "test-run-jmeter-1760498266-3",
+      "id": "68ef125a2d50d89cad60f2ec"
+    }
+  },
+  {
+    "name": "Create Configuration: API Load Test - Staging",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125b2d50d89cad60f2ed"
+    }
+  },
+  {
+    "name": "Create Configuration: Frontend Performance - Production",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125b2d50d89cad60f2ee"
+    }
+  },
+  {
+    "name": "Create Baseline: v1.0.0_production_baseline",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125b2d50d89cad60f2ef"
+    }
+  },
+  {
+    "name": "Create Script: api_load_test.py",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125c2d50d89cad60f2f0"
+    }
+  },
+  {
+    "name": "Create Script: checkout_flow.js",
+    "method": "POST",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125c2d50d89cad60f2f1"
+    }
+  },
+  {
+    "name": "Get All Projects",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": [
+      {
+        "_id": "68ef12592d50d89cad60f2e5",
+        "project_name": "Payment Gateway",
+        "description": "Payment processing service",
+        "owner": "FinTech Team",
+        "tags": [
+          "payment",
+          "security",
+          "critical"
+        ],
+        "created_at": "2025-10-15T03:17:45.885000",
+        "updated_at": "2025-10-15T03:17:45.885000"
+      },
+      {
+        "_id": "68ef12592d50d89cad60f2e4",
+        "project_name": "Mobile Backend API",
+        "description": "REST API for mobile applications",
+        "owner": "Mobile Team",
+        "tags": [
+          "mobile",
+          "api",
+          "backend"
+        ],
+        "created_at": "2025-10-15T03:17:45.878000",
+        "updated_at": "2025-10-15T03:17:45.878000"
+      },
+      {
+        "_id": "68ef12592d50d89cad60f2e3",
+        "project_name": "E-Commerce Platform",
+        "description": "Main e-commerce application performance testing",
+        "owner": "Platform Team",
+        "tags": [
+          "production",
+          "critical",
+          "api"
+        ],
+        "created_at": "2025-10-15T03:17:45.871000",
+        "updated_at": "2025-10-15T03:17:45.871000"
+      }
+    ]
+  },
+  {
+    "name": "Get Project by ID",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "_id": "68ef12592d50d89cad60f2e3",
+      "project_name": "E-Commerce Platform",
+      "description": "Main e-commerce application performance testing",
+      "owner": "Platform Team",
+      "tags": [
+        "production",
+        "critical",
+        "api"
+      ],
+      "created_at": "2025-10-15T03:17:45.871000",
+      "updated_at": "2025-10-15T03:17:45.871000"
+    }
+  },
+  {
+    "name": "Get All Environments",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": [
+      {
+        "_id": "68ef125a2d50d89cad60f2e8",
+        "name": "production",
+        "base_url": "https://api.example.com",
+        "description": "Production environment",
+        "variables": {
+          "DEBUG": "false",
+          "LOG_LEVEL": "error"
+        },
+        "headers": {
+          "X-Environment": "production"
+        },
+        "created_at": "2025-10-15T03:17:46.412000",
+        "updated_at": "2025-10-15T03:17:46.412000"
+      },
+      {
+        "_id": "68ef125a2d50d89cad60f2e7",
+        "name": "staging",
+        "base_url": "https://staging.example.com",
+        "description": "Staging environment for QA",
+        "variables": {
+          "DEBUG": "false",
+          "LOG_LEVEL": "info"
+        },
+        "headers": {
+          "X-Environment": "staging"
+        },
+        "created_at": "2025-10-15T03:17:46.407000",
+        "updated_at": "2025-10-15T03:17:46.407000"
+      },
+      {
+        "_id": "68ef125a2d50d89cad60f2e6",
+        "name": "development",
+        "base_url": "http://localhost:3000",
+        "description": "Local development environment",
+        "variables": {
+          "DEBUG": "true",
+          "LOG_LEVEL": "debug"
+        },
+        "headers": {
+          "X-Environment": "dev"
+        },
+        "created_at": "2025-10-15T03:17:46.397000",
+        "updated_at": "2025-10-15T03:17:46.397000"
+      }
+    ]
+  },
+  {
+    "name": "Get All Test Runs",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "runs": [
+        {
+          "_id": "68ef125a2d50d89cad60f2ec",
+          "run_id": "test-run-jmeter-1760498266-3",
+          "test_name": "test-run-jmeter-1760498266-3",
+          "tool": "jmeter",
+          "status": "completed",
+          "reports": [],
+          "test_options": [
+            "jmeter"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": null,
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.951000",
+          "completed_at": "2025-10-15T03:17:46.946000",
+          "updated_at": "2025-10-15T03:17:46.951000"
+        },
+        {
+          "_id": "68ef125a2d50d89cad60f2eb",
+          "run_id": "test-run-k6-1760498266-2",
+          "test_name": "test-run-k6-1760498266-2",
+          "tool": "k6",
+          "status": "failed",
+          "reports": [],
+          "test_options": [
+            "k6"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": null,
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.944000",
+          "updated_at": "2025-10-15T03:17:46.944000"
+        },
+        {
+          "_id": "68ef125a2d50d89cad60f2ea",
+          "run_id": "test-run-locust-1760498266-1",
+          "test_name": "test-run-locust-1760498266-1",
+          "tool": "locust",
+          "status": "running",
+          "reports": [],
+          "test_options": [
+            "locust"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": null,
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.938000",
+          "updated_at": "2025-10-15T03:17:46.938000"
+        },
+        {
+          "_id": "68ef125a2d50d89cad60f2e9",
+          "run_id": "test-run-lighthouse-1760498266-0",
+          "test_name": "test-run-lighthouse-1760498266-0",
+          "tool": "lighthouse",
+          "status": "completed",
+          "reports": [],
+          "test_options": [
+            "lighthouse"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": null,
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.929000",
+          "completed_at": "2025-10-15T03:17:46.915000",
+          "updated_at": "2025-10-15T03:17:46.929000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Get Test Run by ID",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "_id": "68ef125a2d50d89cad60f2e9",
+      "run_id": "test-run-lighthouse-1760498266-0",
+      "test_name": "test-run-lighthouse-1760498266-0",
+      "tool": "lighthouse",
+      "status": "completed",
+      "reports": [],
+      "test_options": [
+        "lighthouse"
+      ],
+      "logs": {},
+      "ai_insights": {},
+      "overall_summary": null,
+      "response": {},
+      "estimated_duration_seconds": null,
+      "created_at": "2025-10-15T03:17:46.929000",
+      "completed_at": "2025-10-15T03:17:46.915000",
+      "updated_at": "2025-10-15T03:17:46.929000"
+    }
+  },
+  {
+    "name": "Get Test Run Statistics",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "total": 4,
+      "by_status": {
+        "failed": {
+          "count": 1,
+          "avg_duration": null
+        },
+        "running": {
+          "count": 1,
+          "avg_duration": null
+        },
+        "completed": {
+          "count": 2,
+          "avg_duration": null
+        }
+      },
+      "avg_duration": 0
+    }
+  },
+  {
+    "name": "Get All Configurations",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": [
+      {
+        "_id": "68ef125b2d50d89cad60f2ee",
+        "config_name": "Frontend Performance - Production",
+        "project_id": "68ef12592d50d89cad60f2e3",
+        "environment_id": "68ef125a2d50d89cad60f2e8",
+        "tool": "lighthouse",
+        "scenario_type": "smoke",
+        "target_url": "https://example.com",
+        "protocol": "HTTPS",
+        "load_config": {
+          "concurrent_users": 1
+        },
+        "description": "Lighthouse performance audit",
+        "created_at": "2025-10-15T03:17:47.474000",
+        "updated_at": "2025-10-15T03:17:47.474000"
+      },
+      {
+        "_id": "68ef125b2d50d89cad60f2ed",
+        "config_name": "API Load Test - Staging",
+        "project_id": "68ef12592d50d89cad60f2e3",
+        "environment_id": "68ef125a2d50d89cad60f2e7",
+        "tool": "locust",
+        "scenario_type": "load",
+        "target_url": "https://staging.example.com/api",
+        "protocol": "HTTPS",
+        "load_config": {
+          "concurrent_users": 500,
+          "ramp_up_time": 300,
+          "duration": 1800,
+          "spawn_rate": 10
+        },
+        "sla_config": {
+          "expected_status_codes": [
+            200,
+            201
+          ],
+          "max_response_time": 1500,
+          "error_tolerance_percent": 1.0
+        },
+        "description": "Standard load test for API endpoints",
+        "created_at": "2025-10-15T03:17:47.469000",
+        "updated_at": "2025-10-15T03:17:47.469000"
+      }
+    ]
+  },
+  {
+    "name": "Get All Baselines",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": [
+      {
+        "_id": "68ef125b2d50d89cad60f2ef",
+        "baseline_name": "v1.0.0_production_baseline",
+        "project_id": "68ef12592d50d89cad60f2e3",
+        "test_run_id": "test-run-lighthouse-1760498266-0",
+        "version": "v1.0.0",
+        "environment": "production",
+        "metrics": {
+          "avg_response_time": 245.5,
+          "p95_response_time": 450.2,
+          "error_rate": 0.5,
+          "throughput": 1000
+        },
+        "sla_thresholds": {
+          "max_response_time": 500,
+          "max_error_rate": 1.0
+        },
+        "approved_by": "QA Manager",
+        "description": "Production baseline for v1.0.0 release",
+        "created_at": "2025-10-15T03:17:47.989000",
+        "updated_at": "2025-10-15T03:17:47.989000"
+      }
+    ]
+  },
+  {
+    "name": "Get All Scripts",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": [
+      {
+        "_id": "68ef125c2d50d89cad60f2f1",
+        "script_name": "checkout_flow.js",
+        "tool": "k6",
+        "script_content": "import http from 'k6/http';\nimport { check, sleep } from 'k6';\n\nexport default function() {\n    let res = http.get('https://api.example.com/products');\n    check(res, { 'status is 200': (r) => r.status === 200 });\n    sleep(1);\n}\n",
+        "version": "1.0.0",
+        "description": "E-commerce checkout flow test",
+        "author": "E-commerce Team",
+        "tags": [
+          "k6",
+          "checkout",
+          "e2e"
+        ],
+        "created_at": "2025-10-15T03:17:48.512000",
+        "updated_at": "2025-10-15T03:17:48.512000"
+      },
+      {
+        "_id": "68ef125c2d50d89cad60f2f0",
+        "script_name": "api_load_test.py",
+        "tool": "locust",
+        "script_content": "from locust import HttpUser, task, between\n\nclass APIUser(HttpUser):\n    wait_time = between(1, 3)\n    \n    @task\n    def get_users(self):\n        self.client.get(\"/api/users\")\n    \n    @task(3)\n    def get_products(self):\n        self.client.get(\"/api/products\")\n",
+        "version": "1.0.0",
+        "description": "Basic API load test script",
+        "author": "Performance Team",
+        "tags": [
+          "locust",
+          "api",
+          "load-test"
+        ],
+        "created_at": "2025-10-15T03:17:48.506000",
+        "updated_at": "2025-10-15T03:17:48.506000"
+      }
+    ]
+  },
+  {
+    "name": "Update Project",
+    "method": "PUT",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef12592d50d89cad60f2e3"
+    }
+  },
+  {
+    "name": "Update Environment",
+    "method": "PUT",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125a2d50d89cad60f2e6"
+    }
+  },
+  {
+    "name": "Update Test Run (PATCH)",
+    "method": "PATCH",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "run_id": "test-run-lighthouse-1760498266-0"
+    }
+  },
+  {
+    "name": "Update Configuration",
+    "method": "PUT",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "id": "68ef125b2d50d89cad60f2ed"
+    }
+  },
+  {
+    "name": "Get Active Projects",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": []
+  },
+  {
+    "name": "Get Completed Runs",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "runs": [
+        {
+          "_id": "68ef125a2d50d89cad60f2ec",
+          "run_id": "test-run-jmeter-1760498266-3",
+          "test_name": "test-run-jmeter-1760498266-3",
+          "tool": "jmeter",
+          "status": "completed",
+          "reports": [],
+          "test_options": [
+            "jmeter"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": null,
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.951000",
+          "completed_at": "2025-10-15T03:17:46.946000",
+          "updated_at": "2025-10-15T03:17:46.951000"
+        },
+        {
+          "_id": "68ef125a2d50d89cad60f2e9",
+          "run_id": "test-run-lighthouse-1760498266-0",
+          "test_name": "test-run-lighthouse-1760498266-0",
+          "tool": "lighthouse",
+          "status": "completed",
+          "reports": [],
+          "test_options": [
+            "lighthouse"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": "Test completed successfully",
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.929000",
+          "completed_at": "2025-10-15T03:17:46.915000",
+          "updated_at": "2025-10-15T03:17:49.610000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Get Lighthouse Runs",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "runs": [
+        {
+          "_id": "68ef125a2d50d89cad60f2e9",
+          "run_id": "test-run-lighthouse-1760498266-0",
+          "test_name": "test-run-lighthouse-1760498266-0",
+          "tool": "lighthouse",
+          "status": "completed",
+          "reports": [],
+          "test_options": [
+            "lighthouse"
+          ],
+          "logs": {},
+          "ai_insights": {},
+          "overall_summary": "Test completed successfully",
+          "response": {},
+          "estimated_duration_seconds": null,
+          "created_at": "2025-10-15T03:17:46.929000",
+          "completed_at": "2025-10-15T03:17:46.915000",
+          "updated_at": "2025-10-15T03:17:49.610000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Get Projects with Pagination",
+    "method": "GET",
+    "status_code": 200,
+    "success": true,
+    "response": [
+      {
+        "_id": "68ef12592d50d89cad60f2e5",
+        "project_name": "Payment Gateway",
+        "description": "Payment processing service",
+        "owner": "FinTech Team",
+        "tags": [
+          "payment",
+          "security",
+          "critical"
+        ],
+        "created_at": "2025-10-15T03:17:45.885000",
+        "updated_at": "2025-10-15T03:17:45.885000"
+      },
+      {
+        "_id": "68ef12592d50d89cad60f2e4",
+        "project_name": "Mobile Backend API",
+        "description": "REST API for mobile applications",
+        "owner": "Mobile Team",
+        "tags": [
+          "mobile",
+          "api",
+          "backend"
+        ],
+        "created_at": "2025-10-15T03:17:45.878000",
+        "updated_at": "2025-10-15T03:17:45.878000"
+      },
+      {
+        "_id": "68ef12592d50d89cad60f2e3",
+        "project_name": "E-Commerce Platform",
+        "description": "Updated description for testing",
+        "owner": "Platform Team",
+        "tags": [
+          "production",
+          "critical",
+          "api"
+        ],
+        "created_at": "2025-10-15T03:17:45.871000",
+        "updated_at": "2025-10-15T03:17:49.591000"
+      }
+    ]
+  },
+  {
+    "name": "Delete Test Run",
+    "method": "DELETE",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "message": "Run test-run-jmeter-1760498266-3 deleted"
+    }
+  },
+  {
+    "name": "Delete Script",
+    "method": "DELETE",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "message": "Script deleted"
+    }
+  },
+  {
+    "name": "Delete Configuration",
+    "method": "DELETE",
+    "status_code": 200,
+    "success": true,
+    "response": {
+      "status": "success",
+      "message": "Configuration deleted"
+    }
+  }
+]

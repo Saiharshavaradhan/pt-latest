@@ -19,7 +19,8 @@ from app.core import (
     AIInsightService, 
     GeminiAIClient
 )
-from .db_controller import load_db, save_db
+from app.database.connection import get_database
+from app.database.repositories.test_run_repository import TestRunRepository
 
 router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -50,7 +51,15 @@ try:
 except Exception as e:
     print(f"⚠️ JMeter not available: {e}")
     jm_service = None
-k6_service = K6Service(K6_PATH)
+
+# Try to initialize K6 service
+try:
+    k6_service = K6Service(K6_PATH)
+    print("✅ K6 service initialized successfully")
+except Exception as e:
+    print(f"⚠️ K6 not available: {e}")
+    k6_service = None
+
 locust_service = LocustService()
 report_service = ReportService()
 # Initialize Gemini client only if API key is available
@@ -130,7 +139,7 @@ def form_page(request: Request):
 
 
 @router.post("/analyze")
-def analyze_urls(
+async def analyze_urls(
     request: AnalyzeRequest = None,
 ):
     # ensure clean start
@@ -320,7 +329,7 @@ def analyze_urls(
 
         reports.append(report)
 
-    # Create run record and save to runs.json
+    # Create run record and save to MongoDB
     run_id = str(uuid.uuid4())
     run_record = {
         "run_id": run_id,
@@ -340,14 +349,51 @@ def analyze_urls(
         "completedAt": datetime.datetime.utcnow().isoformat() + "Z"
     }
     
-    # Save run to runs.json
+    # Save run to MongoDB
     try:
-        db = load_db()
-        db["runs"].append(run_record)
-        save_db(db)
-        write_log(f"✅ Run saved to runs.json with ID: {run_id}")
+        db = get_database()
+        repo = TestRunRepository(db)
+        
+        # Determine tool from test_options
+        tool = "unknown"
+        if test_options:
+            for opt in test_options:
+                opt_lower = str(opt).lower()
+                if 'jmeter' in opt_lower:
+                    tool = "jmeter"
+                    break
+                elif 'locust' in opt_lower:
+                    tool = "locust"
+                    break
+                elif 'k6' in opt_lower:
+                    tool = "k6"
+                    break
+                elif 'lighthouse' in opt_lower:
+                    tool = "lighthouse"
+                    break
+        
+        # Create MongoDB document
+        mongo_run = {
+            "run_id": run_id,
+            "test_name": run_id,
+            "tool": tool,
+            "status": "completed",
+            "reports": reports,
+            "test_options": test_options,
+            "logs": run_record["logs"],
+            "ai_insights": run_record.get("ai_insights", {}),
+            "overall_summary": run_record.get("overall_summary"),
+            "response": {"urls": urls},
+            "completed_at": datetime.datetime.utcnow(),
+            "created_at": datetime.datetime.utcnow()
+        }
+        
+        # Save to MongoDB (async)
+        inserted_id = await repo.create(mongo_run)
+        
+        write_log(f"✅ Run saved to MongoDB with ID: {run_id} ({inserted_id})")
     except Exception as e:
-        write_log(f"⚠️ Failed to save run to runs.json: {str(e)}", "warn")
+        write_log(f"⚠️ Failed to save run to MongoDB: {str(e)}", "warn")
         print(f"Error saving run: {e}")
 
     return JSONResponse(
@@ -382,10 +428,10 @@ async def stream_logs():
     )
 
 @router.post("/stop")
-def stop_and_reset():
+async def stop_and_reset():
     """
     Lightweight stop/reset: clear live log file and return OK.
-    Also marks any 'running' runs as 'cancelled' in runs.json so UI reflects stop.
+    Also marks any 'running' runs as 'cancelled' in MongoDB so UI reflects stop.
     """
     updated = 0
     try:
@@ -393,23 +439,19 @@ def stop_and_reset():
         with open(LOG_FILE, "w", encoding="utf-8") as f:
             f.write("")
 
-        # attempt to cancel running runs
+        # attempt to cancel running runs in MongoDB
         try:
-            db_path = BASE_DIR.parent / "runs.json"
-            if db_path.exists():
-                import json, datetime
-                with open(db_path, "r", encoding="utf-8") as f:
-                    data = json.load(f) if f.readable() else {"runs": []}
-                runs = data.get("runs", [])
-                now_iso = datetime.datetime.utcnow().isoformat() + "Z"
-                for run in runs:
-                    if run.get("status") == "running":
-                        run["status"] = "cancelled"
-                        run["completedAt"] = now_iso
-                        updated += 1
-                data["runs"] = runs
-                with open(db_path, "w", encoding="utf-8") as f:
-                    json.dump(data, f, indent=2)
+            db = get_database()
+            repo = TestRunRepository(db)
+            
+            # Update all running tests to cancelled (async)
+            updated = await repo.update_many(
+                {"status": "running"},
+                {
+                    "status": "cancelled",
+                    "completed_at": datetime.datetime.utcnow()
+                }
+            )
         except Exception:
             # ignore DB issues; still respond stopped
             pass
