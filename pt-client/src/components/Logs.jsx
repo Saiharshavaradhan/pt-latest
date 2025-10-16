@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getRunByNumber } from "../services/runService.js";
+import { 
+  calculateTimelineCorrelation, 
+  calculateAPMMetricsCorrelation, 
+  getPerformanceInsights,
+  formatTimestamp,
+  getSeverityColor,
+  getChangeIndicator
+} from "./logAnalytics.js";
 
 const Logs = ({ 
   currResults, 
@@ -22,6 +30,11 @@ const Logs = ({
   const [inputNumber, setInputNumber] = useState(activeRunNumber || "");
   const [testName, setTestName] = useState("");
   const [generatedRunId, setGeneratedRunId] = useState("");
+  
+  // Analytics state
+  const [timelineCorrelation, setTimelineCorrelation] = useState([]);
+  const [apmMetrics, setAPMMetrics] = useState([]);
+  const [performanceInsights, setPerformanceInsights] = useState({});
   
   // Compute test options early
   const hasPerUrl = Array.isArray(reports) && reports.length > 0 && reports.some(r => r?.logs && Object.keys(r.logs).length > 0);
@@ -81,8 +94,19 @@ const Logs = ({
     }
     
     setActiveRunNumber && setActiveRunNumber(String(inputNumber));
-    const normalized = normalizeToResults(run.response || run.results || run.response_json);
-    console.log('🔄 Normalized results:', normalized);
+    
+    // MongoDB data already has the correct structure with reports, logs, ai_insights at root level
+    // No need to normalize if the data already has the expected structure
+    let normalized = null;
+    if (run && (run.reports || run.logs || run.ai_insights)) {
+      // MongoDB data structure - use directly
+      normalized = run;
+      console.log('✅ Using MongoDB data directly');
+    } else {
+      // Try normalization for legacy data structures
+      normalized = normalizeToResults(run.response || run.results || run.response_json);
+      console.log('🔄 Normalized results from legacy structure:', normalized);
+    }
     
     if (!normalized) { 
       console.log('❌ No normalized results found');
@@ -95,6 +119,27 @@ const Logs = ({
     console.log('✅ Run loaded successfully');
   };
 
+  // Calculate analytics when currResults changes
+  useEffect(() => {
+    if (currResults && currResults.results) {
+      const runData = currResults.results;
+      
+      // Calculate timeline correlation
+      const timeline = calculateTimelineCorrelation(runData);
+      setTimelineCorrelation(timeline);
+      
+      // Calculate APM metrics correlation
+      const metrics = calculateAPMMetricsCorrelation(runData);
+      setAPMMetrics(metrics);
+      
+      // Get performance insights
+      const insights = getPerformanceInsights(runData);
+      setPerformanceInsights(insights);
+      
+      console.log('📊 Analytics calculated:', { timeline, metrics, insights });
+    }
+  }, [currResults]);
+
   useEffect(() => {
     try {
       const last = localStorage.getItem('lastRunNumber') || activeRunNumber || '';
@@ -102,7 +147,17 @@ const Logs = ({
         setInputNumber(last);
         getRunByNumber(last).then((run)=>{
           if (!run) return;
-          const normalized = normalizeToResults(run.response || run.results || run.response_json);
+          
+          // MongoDB data already has the correct structure with reports, logs, ai_insights at root level
+          let normalized = null;
+          if (run && (run.reports || run.logs || run.ai_insights)) {
+            // MongoDB data structure - use directly
+            normalized = run;
+          } else {
+            // Try normalization for legacy data structures
+            normalized = normalizeToResults(run.response || run.results || run.response_json);
+          }
+          
           if (!normalized) return;
           setCurrResults && setCurrResults({ results: normalized });
         });
@@ -244,7 +299,7 @@ const Logs = ({
     <div className="space-y-6">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-black mb-2">Log Analysis</h1>
+        <h1 className="text-3xl font-bold text-white mb-2">Log Analysis</h1>
         <p className="text-gray-400">Centralized logging with pattern detection and filtering</p>
       </div>
 
@@ -580,34 +635,21 @@ const Logs = ({
           <div className="bg-white p-4 rounded-lg border shadow-sm">
             <h4 className="font-semibold text-gray-800 mb-3">Timeline Correlation</h4>
             <div className="space-y-3">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Test Execution Started</p>
-                  <p className="text-xs text-gray-500">2024-01-15 10:30:15</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">APM Trace Captured</p>
-                  <p className="text-xs text-gray-500">2024-01-15 10:30:16 (+1s)</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Performance Metrics Recorded</p>
-                  <p className="text-xs text-gray-500">2024-01-15 10:30:17 (+2s)</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Error Detected in Logs</p>
-                  <p className="text-xs text-gray-500">2024-01-15 10:30:18 (+3s)</p>
-                </div>
-              </div>
+              {timelineCorrelation.length > 0 ? (
+                timelineCorrelation.map((event) => (
+                  <div key={event.id} className="flex items-center space-x-3">
+                    <div className={`w-3 h-3 bg-${event.color}-500 rounded-full`}></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{event.event}</p>
+                      <p className="text-xs text-gray-500">
+                        {formatTimestamp(event.timestamp)} ({event.relativeTime})
+                      </p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-sm text-gray-500 italic">No timeline data available</div>
+              )}
             </div>
           </div>
 
@@ -615,34 +657,21 @@ const Logs = ({
           <div className="bg-white p-4 rounded-lg border shadow-sm">
             <h4 className="font-semibold text-gray-800 mb-3">APM Metrics Correlation</h4>
             <div className="space-y-3">
-              <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                <span className="text-sm font-medium">Response Time Spike</span>
-                <div className="flex items-center space-x-2">
-                  <span className="text-red-600 font-bold">+250ms</span>
-                  <span className="text-xs text-gray-500">10:30:18</span>
-                </div>
-              </div>
-              <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                <span className="text-sm font-medium">Database Query Time</span>
-                <div className="flex items-center space-x-2">
-                  <span className="text-yellow-600 font-bold">+180ms</span>
-                  <span className="text-xs text-gray-500">10:30:17</span>
-                </div>
-              </div>
-              <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                <span className="text-sm font-medium">Memory Usage</span>
-                <div className="flex items-center space-x-2">
-                  <span className="text-green-600 font-bold">-15%</span>
-                  <span className="text-xs text-gray-500">10:30:19</span>
-                </div>
-              </div>
-              <div className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                <span className="text-sm font-medium">Error Rate</span>
-                <div className="flex items-center space-x-2">
-                  <span className="text-red-600 font-bold">+2.3%</span>
-                  <span className="text-xs text-gray-500">10:30:18</span>
-                </div>
-              </div>
+              {apmMetrics.length > 0 ? (
+                apmMetrics.map((metric) => (
+                  <div key={metric.id} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                    <span className="text-sm font-medium">{metric.metric}</span>
+                    <div className="flex items-center space-x-2">
+                      <span className={`font-bold ${getSeverityColor(metric.severity)}`}>
+                        {getChangeIndicator(metric.changeType)}{Math.abs(metric.change).toFixed(1)}{metric.unit}
+                      </span>
+                      <span className="text-xs text-gray-500">{formatTimestamp(metric.timestamp)}</span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-sm text-gray-500 italic">No APM metrics available</div>
+              )}
             </div>
           </div>
         </div>
@@ -738,20 +767,38 @@ const Logs = ({
                 <div>
                   <p className="font-medium text-gray-700 mb-1">Detected Issues:</p>
                   <ul className="space-y-1 text-gray-600">
-                    <li>• Database connection timeout (3 occurrences)</li>
-                    <li>• Memory leak detected in service layer</li>
-                    <li>• Slow query performance in user table</li>
+                    {performanceInsights.issues && performanceInsights.issues.length > 0 ? (
+                      performanceInsights.issues.map((issue, index) => (
+                        <li key={index}>• {issue}</li>
+                      ))
+                    ) : (
+                      <li className="text-green-600">• No critical issues detected</li>
+                    )}
                   </ul>
                 </div>
                 <div>
                   <p className="font-medium text-gray-700 mb-1">Recommendations:</p>
                   <ul className="space-y-1 text-gray-600">
-                    <li>• Increase database connection pool size</li>
-                    <li>• Review memory allocation patterns</li>
-                    <li>• Add database query optimization</li>
+                    {performanceInsights.recommendations && performanceInsights.recommendations.length > 0 ? (
+                      performanceInsights.recommendations.map((rec, index) => (
+                        <li key={index}>• {rec}</li>
+                      ))
+                    ) : (
+                      <li className="text-green-600">• Performance is within acceptable ranges</li>
+                    )}
                   </ul>
                 </div>
               </div>
+              {performanceInsights.overallScore > 0 && (
+                <div className="mt-3 p-2 bg-white rounded border">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">Overall Performance Score:</span>
+                    <span className={`font-bold text-lg ${performanceInsights.overallScore >= 80 ? 'text-green-600' : performanceInsights.overallScore >= 60 ? 'text-yellow-600' : 'text-red-600'}`}>
+                      {performanceInsights.overallScore}%
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );

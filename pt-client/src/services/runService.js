@@ -1,6 +1,6 @@
 import fetchAPI from './api.js';
 
-const RUNS_ENDPOINT = '/runs';
+const RUNS_ENDPOINT = '/runs/';
 
 /**
  * Get all test runs
@@ -103,6 +103,7 @@ export const getRunByNumber = async (testRunNumber) => {
         r?.run_no,
         r?.testMetadata?.testRunId,
         r?.testRunId,
+        r?.run_id,  // MongoDB field name
       ]
         .filter(Boolean)
         .map(String);

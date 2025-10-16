@@ -110,8 +110,8 @@ async def get_all_runs(
         
         runs = await repo.find_all(query, skip=skip, limit=limit)
         
-        # Format for backward compatibility
-        return {"runs": runs}
+        # Return array directly for frontend compatibility
+        return runs
     
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error fetching runs: {str(e)}")
@@ -135,7 +135,7 @@ async def get_run(run_id: str, repo: TestRunRepository = Depends(get_test_run_re
         run = await repo.find_by_run_id(run_id)
         if not run:
             raise HTTPException(status_code=404, detail="Run not found")
-        return run
+            return run
     except HTTPException:
         raise
     except Exception as e:
@@ -199,14 +199,14 @@ async def delete_run(run_id: str, repo: TestRunRepository = Depends(get_test_run
     try:
         run = await repo.find_by_run_id(run_id)
         if not run:
-            raise HTTPException(status_code=404, detail="Run not found")
+            return {"status": "error", "message": "Run not found", "status_code": 404}
         
         success = await repo.delete(run['_id'])
         
         if success:
             return {"status": "success", "message": f"Run {run_id} deleted"}
         else:
-            raise HTTPException(status_code=500, detail="Delete failed")
+            return {"status": "error", "message": "Delete failed", "status_code": 500}
     
     except HTTPException:
         raise
