@@ -355,32 +355,6 @@ const TestExecutionMonitor = ({
         )}
       </div>
 
-      {/* Metrics Summary */}
-      <div className={`${cardBg} border-b ${borderColor} p-6`}>
-        <h3 className={`font-semibold ${textColor} mb-4`}>Test Metrics</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className={`${isDark ? 'bg-[#1A1A2E]' : 'bg-gray-100'} rounded-lg p-4`}>
-            <div className={`text-sm ${subTextColor} uppercase tracking-wider mb-1`}>Total Requests</div>
-            <div className={`text-2xl font-bold ${textColor}`}>{testMetrics.totalRequests || 0}</div>
-          </div>
-          <div className={`${isDark ? 'bg-[#1A1A2E]' : 'bg-gray-100'} rounded-lg p-4`}>
-            <div className={`text-sm ${subTextColor} uppercase tracking-wider mb-1`}>Success Rate</div>
-            <div className={`text-2xl font-bold ${testMetrics.successRate > 90 ? 'text-green-500' : testMetrics.successRate > 70 ? 'text-yellow-500' : 'text-red-500'}`}>
-              {testMetrics.successRate || 0}%
-            </div>
-          </div>
-          <div className={`${isDark ? 'bg-[#1A1A2E]' : 'bg-gray-100'} rounded-lg p-4`}>
-            <div className={`text-sm ${subTextColor} uppercase tracking-wider mb-1`}>Avg Response Time</div>
-            <div className={`text-2xl font-bold ${textColor}`}>{testMetrics.avgResponseTime || 0}ms</div>
-          </div>
-          <div className={`${isDark ? 'bg-[#1A1A2E]' : 'bg-gray-100'} rounded-lg p-4`}>
-            <div className={`text-sm ${subTextColor} uppercase tracking-wider mb-1`}>Errors</div>
-            <div className={`text-2xl font-bold ${testMetrics.errorCount > 0 ? 'text-red-500' : 'text-green-500'}`}>
-              {testMetrics.errorCount || 0}
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Log Controls */}
       <div className={`${cardBg} border-b ${borderColor} p-4`}>

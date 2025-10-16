@@ -13,34 +13,34 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Manage application lifespan events"""
-    # Startup
-    logger.info("🚀 Starting P.A.I.R. application...")
-    try:
-        # Connect to MongoDB
-        await connect_to_mongo()
+# @asynccontextmanager
+# async def lifespan(app: FastAPI):
+#     """Manage application lifespan events"""
+#     # Startup
+#     logger.info("🚀 Starting P.A.I.R. application...")
+#     try:
+#         # Connect to MongoDB
+#         await connect_to_mongo()
         
-        # Initialize database (create collections and indexes)
-        db = get_database()
-        await initialize_database(db, seed_data=False)
+#         # Initialize database (create collections and indexes)
+#         db = get_database()
+#         await initialize_database(db, seed_data=False)
         
-        logger.info("✓ Application startup completed successfully")
-    except Exception as e:
-        logger.error(f"✗ Error during startup: {e}")
-        raise
+#         logger.info("✓ Application startup completed successfully")
+#     except Exception as e:
+#         logger.error(f"✗ Error during startup: {e}")
+#         raise
     
-    yield
+#     yield
     
-    # Shutdown
-    logger.info("Shutting down P.A.I.R. application...")
-    await close_mongo_connection()
-    logger.info("✓ Application shutdown completed")
+#     # Shutdown
+#     logger.info("Shutting down P.A.I.R. application...")
+#     await close_mongo_connection()
+#     logger.info("✓ Application shutdown completed")
 
 app = FastAPI(
     title="P.A.I.R. – Performance + AI + Reliability",
-    lifespan=lifespan
+    # lifespan=lifespan
 )
 # Serve static files
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")

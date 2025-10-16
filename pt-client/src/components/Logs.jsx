@@ -244,7 +244,7 @@ const Logs = ({
     <div className="space-y-6">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white mb-2">Log Analysis</h1>
+        <h1 className="text-3xl font-bold text-black mb-2">Log Analysis</h1>
         <p className="text-gray-400">Centralized logging with pattern detection and filtering</p>
       </div>
 

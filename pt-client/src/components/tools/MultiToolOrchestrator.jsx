@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import TestExecutionMonitor from "../TestExecutionMonitor";
 import { runPerformanceAnalysis } from "../../services/performanceService.js";
+import JMeterLogo from "../logos/JMeterLogo";
+import LocustLogo from "../logos/LocustLogo";
+import K6Logo from "../logos/K6Logo";
+import LighthouseLogo from "../logos/LighthouseLogo";
 
 export default function MultiToolOrchestrator({
   loading,
@@ -59,10 +63,10 @@ export default function MultiToolOrchestrator({
   
   // Available tools
   const availableTools = [
-    { id: "jmeter", name: "JMeter", icon: "🔧", description: "Load Testing" },
-    { id: "locust", name: "Locust", icon: "🦗", description: "Distributed Testing" },
-    { id: "lighthouse", name: "Lighthouse", icon: "🏠", description: "Web Performance" },
-    { id: "k6", name: "K6", icon: "⚡", description: "Advanced Testing" }
+    { id: "jmeter", name: "JMeter", icon: JMeterLogo, description: "Load Testing" },
+    { id: "locust", name: "Locust", icon: LocustLogo, description: "Distributed Testing" },
+    { id: "lighthouse", name: "Lighthouse", icon: LighthouseLogo, description: "Web Performance" },
+    { id: "k6", name: "K6", icon: K6Logo, description: "Advanced Testing" }
   ];
 
   // Handle tool selection
@@ -160,6 +164,7 @@ export default function MultiToolOrchestrator({
   const [testConfig, setTestConfig] = useState({
     // Context Tab
     testTypes: ["API"], // Changed to array to support multiple selections
+    toolTestSelections: {}, // New: tool-specific test type selections
     targetUrl: "",
     environment: "Development",
     // Metadata
@@ -308,47 +313,6 @@ export default function MultiToolOrchestrator({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Test Type</label>
-                <div className="space-y-2">
-                  {(() => {
-                    // Dynamic test types based on selected tools
-                    const toolTestTypes = {
-                      jmeter: ["API", "Web", "Database"],
-                      locust: ["API", "Web", "Database"],
-                      k6: ["API", "Web", "Database"],
-                      lighthouse: ["Frontend", "Web"]
-                    };
-                    
-                    // Get unique test types for selected tools
-                    const availableTypes = selectedTools.length > 0 
-                      ? [...new Set(selectedTools.flatMap(tool => toolTestTypes[tool] || []))]
-                      : ["API", "Web", "Database", "Frontend"];
-                    
-                    return availableTypes.map(type => (
-                      <label key={type} className="flex items-center">
-                        <input 
-                          type="checkbox"
-                          checked={testConfig.testTypes.includes(type)}
-                          onChange={(e) => {
-                            const testTypes = e.target.checked 
-                              ? [...testConfig.testTypes, type]
-                              : testConfig.testTypes.filter(t => t !== type);
-                            updateConfig(null, "testTypes", testTypes);
-                          }}
-                          className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                        />
-                        <span className="text-sm text-gray-700">{type}</span>
-                      </label>
-                    ));
-                  })()}
-                </div>
-                {selectedTools.length > 0 && (
-                  <p className="text-xs text-gray-500 mt-2">
-                    Available for: {selectedTools.map(id => availableTools.find(t => t.id === id)?.name).join(', ')}
-                  </p>
-                )}
-              </div>
-              <div>
                 <label className="block text-sm font-medium mb-2">Environment</label>
                 <select 
                   value={testConfig.environment}
@@ -363,6 +327,16 @@ export default function MultiToolOrchestrator({
               </div>
             </div>
             
+            {/* Target URL Info */}
+            <div className="col-span-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="flex items-start">
+                <span className="text-yellow-500 mr-2 mt-0.5">💡</span>
+                <p className="text-blue-800 text-sm">
+                  This is the common base URL/endpoint for all selected tools.
+                </p>
+              </div>
+            </div>
+
             <div>
               <label className="block text-sm font-medium mb-2">Target URL/Endpoint</label>
               <input 
@@ -453,6 +427,864 @@ export default function MultiToolOrchestrator({
                 className="w-full p-2 border rounded-lg bg-white font-mono"
               />
             </div>
+
+            <div className="col-span-2">
+              <label className="block text-sm font-medium mb-4">Test Type Configuration</label>
+              {selectedTools.length === 0 ? (
+                <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg">
+                  Please select at least one testing tool to configure test types.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse bg-white rounded-lg border border-gray-200">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="border border-gray-200 px-4 py-3 text-left text-sm font-medium text-gray-700">
+                          Test Type
+                        </th>
+                        {selectedTools.map(tool => (
+                          <th key={tool} className="border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700">
+                            {availableTools.find(t => t.id === tool)?.name}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(() => {
+                        // Define tool-test type mappings
+                        const toolTestTypeMapping = {
+                          jmeter: ["API", "Web"],
+                          locust: ["API", "Web"],
+                          k6: ["API", "Web"],
+                          lighthouse: ["Web"]
+                        };
+                        
+                        // Get all unique test types
+                        const allTestTypes = ["API", "Web"];
+                        
+                        return allTestTypes.map(testType => (
+                          <tr key={testType} className="hover:bg-gray-50">
+                            <td className="border border-gray-200 px-4 py-3 text-sm font-medium text-gray-800">
+                              {testType}
+                            </td>
+                            {selectedTools.map(tool => {
+                              const isApplicable = toolTestTypeMapping[tool]?.includes(testType) || false;
+                              const isSelected = testConfig.toolTestSelections[tool]?.[testType] || false;
+                              
+                              return (
+                                <td key={`${tool}-${testType}`} className="border border-gray-200 px-4 py-3 text-center">
+                                  <div className="flex justify-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={isSelected}
+                                      disabled={!isApplicable}
+                                      onChange={() => {
+                                        const newSelections = {
+                                          ...testConfig.toolTestSelections,
+                                          [tool]: {
+                                            ...testConfig.toolTestSelections[tool],
+                                            [testType]: !isSelected
+                                          }
+                                        };
+                                        updateConfig(null, "toolTestSelections", newSelections);
+                                        
+                                        // Also update the legacy testTypes array for backward compatibility
+                                        const allSelectedTypes = Object.values(newSelections)
+                                          .flatMap(toolSelections => 
+                                            Object.entries(toolSelections)
+                                              .filter(([_, selected]) => selected)
+                                              .map(([type, _]) => type)
+                                          );
+                                        const uniqueTypes = [...new Set(allSelectedTypes)];
+                                        updateConfig(null, "testTypes", uniqueTypes);
+                                      }}
+                                      className={`w-4 h-4 rounded border-2 transition-colors ${
+                                        isApplicable
+                                          ? isSelected
+                                            ? "bg-blue-600 border-blue-600 text-white"
+                                            : "border-gray-300 text-blue-600 hover:border-blue-400"
+                                          : "border-gray-200 bg-gray-100 cursor-not-allowed"
+                                      }`}
+                                    />
+                                  </div>
+                                  {!isApplicable && (
+                                    <div className="text-xs text-gray-400 mt-1">N/A</div>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ));
+                      })()}
+                    </tbody>
+                  </table>
+                  
+                  {/* Legend */}
+                  <div className="mt-4 flex flex-wrap gap-4 text-sm text-gray-600">
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 bg-blue-600 border border-blue-600 rounded"></div>
+                      <span>Selected</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                      <span>Available</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 border border-gray-200 bg-gray-100 rounded"></div>
+                      <span>Not Applicable</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Dynamic Tool-Specific Configuration Fields */}
+            {(() => {
+              const selectedCombinations = [];
+              
+              // Collect all selected tool-test type combinations
+              Object.entries(testConfig.toolTestSelections || {}).forEach(([tool, testTypes]) => {
+                Object.entries(testTypes).forEach(([testType, isSelected]) => {
+                  if (isSelected) {
+                    selectedCombinations.push({ tool, testType });
+                  }
+                });
+              });
+
+              if (selectedCombinations.length === 0) {
+                return (
+                  <div className="col-span-2 mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <p className="text-blue-800 text-sm">
+                      💡 Select test types in the table above to configure specific parameters for each tool.
+                    </p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="col-span-2 mt-6">
+                  <h4 className="text-lg font-semibold text-gray-800 mb-4">Tool-Specific Configuration</h4>
+                  <div className="space-y-6">
+                    {selectedCombinations.map(({ tool, testType }, index) => (
+                      <div key={`${tool}-${testType}`} className="border rounded-lg p-4 bg-white shadow-sm">
+                        <div className="flex items-center mb-4">
+                          <span className="text-lg mr-2">
+                            {tool === 'jmeter' && '🔧'}
+                            {tool === 'locust' && '🐍'}
+                            {tool === 'k6' && '⚡'}
+                            {tool === 'lighthouse' && '🌐'}
+                          </span>
+                          <h5 className="text-md font-semibold text-gray-800">
+                            {availableTools.find(t => t.id === tool)?.name} - {testType} Test
+                          </h5>
+                        </div>
+
+                        {/* JMeter API Test Configuration */}
+                        {tool === 'jmeter' && testType === 'API' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="User_API_Test"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Environment</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_environment`] || 'Development'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_environment`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Development">Development</option>
+                                <option value="QA">QA</option>
+                                <option value="Production">Production</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Base URL / Endpoint</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_baseUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_baseUrl`, e.target.value)}
+                                placeholder="https://api.example.com/v1/users"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Protocol</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_protocol`] || 'HTTPS'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_protocol`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="HTTP">HTTP</option>
+                                <option value="HTTPS">HTTPS</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Port (optional)</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_port`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_port`, e.target.value)}
+                                placeholder="8080"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Request Method</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_method`] || 'GET'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_method`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Headers</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_headers`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_headers`, e.target.value)}
+                                placeholder="Authorization: Bearer token\nContent-Type: application/json"
+                                rows={3}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Authentication</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_auth`] || 'None'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_auth`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="None">None</option>
+                                <option value="Basic">Basic</option>
+                                <option value="Bearer">Bearer</option>
+                                <option value="API Key">API Key</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Request Body</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_body`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_body`, e.target.value)}
+                                placeholder='{"key": "value"}'
+                                rows={3}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Query Params</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_queryParams`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_queryParams`, e.target.value)}
+                                placeholder="?page=2&limit=10"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Expected Status Code</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_expectedStatus`] || 200}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_expectedStatus`, e.target.value)}
+                                placeholder="200"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Assertion Text (optional)</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_assertionText`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_assertionText`, e.target.value)}
+                                placeholder="success"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Think Time (ms)</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_thinkTime`] || 1000}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_thinkTime`, e.target.value)}
+                                placeholder="1000"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Save Response</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_saveResponse`] || 'Yes'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_saveResponse`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* JMeter Web Test Configuration */}
+                        {tool === 'jmeter' && testType === 'Web' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="Home_Page_Test"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Target URL</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_targetUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_targetUrl`, e.target.value)}
+                                placeholder="https://example.com"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Protocol</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_protocol`] || 'HTTPS'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_protocol`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="HTTP">HTTP</option>
+                                <option value="HTTPS">HTTPS</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Headers</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_headers`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_headers`, e.target.value)}
+                                placeholder="User-Agent: Mozilla/5.0\nCache-Control: no-cache"
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Authentication</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_auth`] || 'None'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_auth`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="None">None</option>
+                                <option value="Basic">Basic</option>
+                                <option value="Form">Form Login</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Think Time (ms)</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_thinkTime`] || 2000}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_thinkTime`, e.target.value)}
+                                placeholder="2000"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Assertions</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_assertions`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_assertions`, e.target.value)}
+                                placeholder="Page title contains 'Home'\nResponse contains 'Welcome'"
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Save Response</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_saveResponse`] || 'Yes'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_saveResponse`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Locust API Test Configuration */}
+                        {tool === 'locust' && testType === 'API' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="User_API_Test"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Environment</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_environment`] || 'QA'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_environment`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="QA">QA</option>
+                                <option value="Production">Production</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Host URL</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_hostUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_hostUrl`, e.target.value)}
+                                placeholder="https://api.example.com"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Request Method</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_method`] || 'GET'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_method`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Headers</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_headers`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_headers`, e.target.value)}
+                                placeholder="Content-Type: application/json\nAuthorization: Bearer token"
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Authentication</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_auth`] || 'None'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_auth`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="None">None</option>
+                                <option value="Token">Token</option>
+                                <option value="API Key">API Key</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Request Body</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_body`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_body`, e.target.value)}
+                                placeholder='{"key": "value"}'
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Expected Status Code</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_expectedStatus`] || 200}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_expectedStatus`, e.target.value)}
+                                placeholder="200"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Assertion Text</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_assertionText`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_assertionText`, e.target.value)}
+                                placeholder="success"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Wait Time (ms)</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_waitTime`] || 1000}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_waitTime`, e.target.value)}
+                                placeholder="1000"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Locust Web Test Configuration */}
+                        {tool === 'locust' && testType === 'Web' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="User_Login_Flow"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Host URL</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_hostUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_hostUrl`, e.target.value)}
+                                placeholder="https://example.com"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Page Path(s)</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_pagePaths`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_pagePaths`, e.target.value)}
+                                placeholder="/login, /dashboard, /profile"
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Authentication</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_auth`] || 'None'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_auth`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="None">None</option>
+                                <option value="Username/Password">Username/Password</option>
+                                <option value="Form Login">Form Login</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Wait Time (ms)</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_waitTime`] || 2000}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_waitTime`, e.target.value)}
+                                placeholder="2000"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Assertion Text</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_assertionText`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_assertionText`, e.target.value)}
+                                placeholder="Welcome"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* K6 API Test Configuration */}
+                        {tool === 'k6' && testType === 'API' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="Product_API_Test"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Environment</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_environment`] || 'Staging'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_environment`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Staging">Staging</option>
+                                <option value="Production">Production</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Base URL</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_baseUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_baseUrl`, e.target.value)}
+                                placeholder="https://api.example.com"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Method</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_method`] || 'GET'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_method`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Headers</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_headers`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_headers`, e.target.value)}
+                                placeholder="Content-Type: application/json\nAuthorization: Bearer token"
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Body</label>
+                              <textarea 
+                                value={testConfig[`${tool}_${testType}_body`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_body`, e.target.value)}
+                                placeholder='{"key": "value"}'
+                                rows={2}
+                                className="w-full p-2 border rounded-lg bg-white font-mono text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Query Params</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_queryParams`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_queryParams`, e.target.value)}
+                                placeholder="?category=electronics&limit=10"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Expected Status</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_expectedStatus`] || 200}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_expectedStatus`, e.target.value)}
+                                placeholder="200"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Thresholds</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_thresholds`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_thresholds`, e.target.value)}
+                                placeholder="p(95)<500ms"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Save Output</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_saveOutput`] || 'Yes'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_saveOutput`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* K6 Web Test Configuration */}
+                        {tool === 'k6' && testType === 'Web' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="Web_Load_Test"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Target URL</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_targetUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_targetUrl`, e.target.value)}
+                                placeholder="https://example.com"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Authentication</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_auth`] || 'None'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_auth`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="None">None</option>
+                                <option value="Basic">Basic</option>
+                                <option value="Bearer">Bearer</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Thresholds</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_thresholds`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_thresholds`, e.target.value)}
+                                placeholder="LCP < 2.5s"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Screenshots</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_screenshots`] || 'No'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_screenshots`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Save Results</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_saveResults`] || 'JSON'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_saveResults`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="JSON">JSON</option>
+                                <option value="HTML">HTML</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Lighthouse Web Test Configuration */}
+                        {tool === 'lighthouse' && testType === 'Web' && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Test Name</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_testName`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_testName`, e.target.value)}
+                                placeholder="Homepage_Performance_Audit"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Target URL</label>
+                              <input 
+                                type="text"
+                                value={testConfig[`${tool}_${testType}_targetUrl`] || ''}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_targetUrl`, e.target.value)}
+                                placeholder="https://example.com"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Device Type</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_deviceType`] || 'Mobile'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_deviceType`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Mobile">Mobile</option>
+                                <option value="Desktop">Desktop</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Network Throttling</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_networkThrottling`] || 'Slow 3G'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_networkThrottling`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="Slow 3G">Slow 3G</option>
+                                <option value="Fast 4G">Fast 4G</option>
+                                <option value="None">None</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Categories</label>
+                              <div className="space-y-2">
+                                {['Performance', 'SEO', 'Accessibility', 'Best Practices'].map(category => (
+                                  <label key={category} className="flex items-center">
+                                    <input 
+                                      type="checkbox"
+                                      checked={testConfig[`${tool}_${testType}_categories`]?.includes(category) || false}
+                                      onChange={(e) => {
+                                        const current = testConfig[`${tool}_${testType}_categories`] || [];
+                                        const updated = e.target.checked 
+                                          ? [...current, category]
+                                          : current.filter(c => c !== category);
+                                        updateConfig(null, `${tool}_${testType}_categories`, updated);
+                                      }}
+                                      className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                    />
+                                    <span className="text-sm text-gray-700">{category}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Number of Runs</label>
+                              <input 
+                                type="number"
+                                value={testConfig[`${tool}_${testType}_numberOfRuns`] || 3}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_numberOfRuns`, e.target.value)}
+                                placeholder="3"
+                                min="1"
+                                max="10"
+                                className="w-full p-2 border rounded-lg bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-2">Save Report Format</label>
+                              <select 
+                                value={testConfig[`${tool}_${testType}_reportFormat`] || 'HTML'}
+                                onChange={(e) => updateConfig(null, `${tool}_${testType}_reportFormat`, e.target.value)}
+                                className="w-full p-2 border rounded-lg bg-white"
+                              >
+                                <option value="HTML">HTML</option>
+                                <option value="JSON">JSON</option>
+                              </select>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         );
 
@@ -965,26 +1797,31 @@ export default function MultiToolOrchestrator({
       <div className="w-full mb-6 p-4 border rounded-md bg-gradient-to-r from-purple-50 to-blue-50 shadow-sm">
         <h3 className="font-semibold mb-4 text-purple-800">Select Testing Tools</h3>
         <div className="grid grid-cols-4 gap-4">
-          {availableTools.map((tool) => (
-            <div
-              key={tool.id}
-              onClick={() => handleToolSelection(tool.id)}
-              className={`text-center p-3 rounded-lg shadow-sm cursor-pointer transition-all ${
-                selectedTools.includes(tool.id)
-                  ? 'bg-blue-100 border-2 border-blue-500'
-                  : 'bg-white hover:bg-gray-50 border-2 border-transparent'
-              }`}
-            >
-              <div className="text-2xl mb-2">{tool.icon}</div>
-              <div className="font-medium text-gray-800">{tool.name}</div>
-              <div className="text-sm text-gray-600">{tool.description}</div>
-              {selectedTools.includes(tool.id) && (
-                <div className="mt-2">
-                  <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full">Selected</span>
+          {availableTools.map((tool) => {
+            const IconComponent = tool.icon;
+            return (
+              <div
+                key={tool.id}
+                onClick={() => handleToolSelection(tool.id)}
+                className={`text-center p-3 rounded-lg shadow-sm cursor-pointer transition-all ${
+                  selectedTools.includes(tool.id)
+                    ? 'bg-blue-100 border-2 border-blue-500'
+                    : 'bg-white hover:bg-gray-50 border-2 border-transparent'
+                }`}
+              >
+                <div className="flex justify-center mb-2">
+                  <IconComponent className="w-8 h-8" />
                 </div>
-              )}
-            </div>
-          ))}
+                <div className="font-medium text-gray-800">{tool.name}</div>
+                <div className="text-sm text-gray-600">{tool.description}</div>
+                {selectedTools.includes(tool.id) && (
+                  <div className="mt-2">
+                    <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full">Selected</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
         
         {/* Configuration Button */}
