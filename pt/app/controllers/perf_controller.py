@@ -7,7 +7,7 @@ import asyncio, time, os
 import json, markdown, math
 import uuid
 import datetime
-from app.models.url_models import AnalyzeRequest
+from app.models.url_models import AnalyzeRequest, RunTestRequest
 from app.config import GEMINI_API_KEY, JMETER_PATH, K6_PATH
 from app.tool_services.k6_service import K6Service
 from app.core import (
@@ -412,6 +412,77 @@ async def analyze_urls(
                 }
             }}
     )
+
+
+# ===========
+from app.tool_services.jmeter_service import JMeterService as JMeterService2
+from app.models.url_models import (
+    HTTPMethod, ToolConfig, APIRequest, WebRequest, TestType)
+from typing import Dict, Any, List, Union, Optional
+
+jmeter_service_2 = JMeterService2()
+@router.post("/run-test")
+def run_test_endpoint(
+    request: RunTestRequest
+):
+    """
+    Orchestrates the test run by iterating through configurations 
+    and dispatching jobs to the appropriate service (JMeterService).
+    """
+    print("--- Starting Test Orchestration ---")
+    results = {"jmeter_results": []}
+
+    if "jmeter" in request.selected_tools and request.test_config.jmeter:
+        jmeter_config: ToolConfig = request.test_config.jmeter
+        performance_config: Dict[str, Any] = jmeter_config.tool_config
+        
+        print(f"\nJMeter Performance Config: {performance_config}")
+        
+        # Iterate over each TestCase defined for JMeter
+        for i, test_case in enumerate(jmeter_config.test_data):
+            test_payload = test_case.test_payload
+            
+            payload_type = "API Request" if isinstance(test_payload, APIRequest) else "Web Request"
+            print(f"\nRunning Test Case {i+1} ({payload_type}, Type: {test_case.test_type.value})...")
+            
+            try:
+                # Dispatch the run command to the JMeterService
+                parsed_results, logs = jmeter_service_2.run(
+                    test_payload=test_payload,
+                    user_config=performance_config
+                )
+                
+                results["jmeter_results"].append({
+                    "test_case_index": i,
+                    "test_type": test_case.test_type.value,
+                    "summary": parsed_results.get("summary"),
+                    "status": "SUCCESS",
+                    # Optionally include logs/samples here, but keeping it light for summary
+                })
+                print(f"Test Case {i+1} completed. RPS: {parsed_results['summary'].get('throughput_rps', 'N/A')}")
+                
+            except RuntimeError as e:
+                # Handle JMeter specific errors (e.g., path not found)
+                error_msg = str(e)
+                results["jmeter_results"].append({
+                    "test_case_index": i,
+                    "test_type": test_case.test_type.value,
+                    "status": "FAILED_RUNTIME",
+                    "error": error_msg,
+                })
+                print(f"Test Case {i+1} FAILED_RUNTIME: {error_msg}")
+            except Exception as e:
+                # Handle other unexpected errors
+                error_msg = f"An unexpected error occurred: {str(e)}"
+                results["jmeter_results"].append({
+                    "test_case_index": i,
+                    "test_type": test_case.test_type.value,
+                    "status": "FAILED_GENERIC",
+                    "error": error_msg,
+                })
+                print(f"Test Case {i+1} FAILED_GENERIC: {error_msg}")
+
+    return {"message": "Test run completed.", "detailed_results": results}
 
 # SSE endpoint for log streaming
 @router.get("/logs/stream")

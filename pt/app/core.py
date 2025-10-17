@@ -34,17 +34,12 @@ def is_url_reachable(url: str, timeout: int = 5) -> bool:
     except Exception:
         return False
 
-# -----------------------------
-# Abstract Performance Tool
-# -----------------------------
+
 class PerformanceTool(ABC):
     @abstractmethod
     def run(self, url: str) -> Dict:
         pass
 
-# -----------------------------
-# Lighthouse Service
-# -----------------------------
 class LighthouseService(PerformanceTool):
     def run(self, url: str, lighthouse_config: dict = None) -> dict:
         """
@@ -133,10 +128,6 @@ class LighthouseService(PerformanceTool):
             print("Lighthouse error:", error_msg)
             return None, error_msg
 
-
-# -----------------------------
-# JMeter Service
-# -----------------------------
 
 class JMeterService:
     def __init__(self, JMETER_PATH: str = r"C:\apache-jmeter-5.6.3\bin\jmeter.bat"):
