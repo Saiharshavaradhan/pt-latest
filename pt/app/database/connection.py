@@ -40,7 +40,7 @@ async def close_mongo_connection():
     Close MongoDB connection on application shutdown
     """
     try:
-        if db.client:
+        if db.client is not None:
             db.client.close()
             logger.info("✓ MongoDB connection closed")
     except Exception as e:
@@ -57,10 +57,9 @@ async def check_db_health():
     Health check for MongoDB connection
     """
     try:
-        if db.client:
+        if db.client is not None:
             await db.client.admin.command('ping')
             return {"status": "healthy", "database": MONGODB_DATABASE}
         return {"status": "disconnected"}
     except Exception as e:
         return {"status": "unhealthy", "error": str(e)}
-
