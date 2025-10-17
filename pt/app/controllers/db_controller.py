@@ -10,7 +10,13 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
-# Dependency to get repository
+# Helper function to create repository (can be called directly)
+def create_test_run_repo() -> TestRunRepository:
+    """Create a TestRunRepository instance directly"""
+    db = get_database()
+    return TestRunRepository(db)
+
+# Dependency to get repository (for FastAPI dependency injection)
 def get_test_run_repo(db: AsyncIOMotorDatabase = Depends(get_database)) -> TestRunRepository:
     return TestRunRepository(db)
 
@@ -134,7 +140,7 @@ async def get_run(run_id: str, repo: TestRunRepository = Depends(get_test_run_re
         run = await repo.find_by_run_id(run_id)
         if not run:
             raise HTTPException(status_code=404, detail="Run not found")
-            return run
+        return run
     except HTTPException:
         raise
     except Exception as e:
@@ -224,3 +230,6 @@ async def clear_logs(repo: TestRunRepository = Depends(get_test_run_repo)):
     
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error clearing logs: {str(e)}")
+
+
+
